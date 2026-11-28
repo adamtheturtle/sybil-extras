@@ -67,11 +67,15 @@ class _Include:
 
 @dataclass(frozen=True)
 class _SkipNext:
+    """Apply one directive to the next non-directive region."""
+
     directive: _SkipDirective
 
 
 @dataclass(frozen=True)
 class _SkipRange:
+    """Apply a directive until a valid end marker."""
+
     directive: _SkipDirective
 
 
@@ -163,14 +167,11 @@ class ThreadSafeSkipper(Skipper):
 
         for _, region in document.regions:
             if region.evaluator is not self:
-                match state:
-                    case _SkipNext(directive):
-                        plan.directive_for_region[id(region)] = directive
-                        state = _Include()
-                    case _SkipRange(directive):
-                        plan.directive_for_region[id(region)] = directive
-                    case _Include():
-                        pass
+                if isinstance(state, _SkipNext):
+                    plan.directive_for_region[id(region)] = state.directive
+                    state = _Include()
+                elif isinstance(state, _SkipRange):
+                    plan.directive_for_region[id(region)] = state.directive
                 continue
 
             action, reason = _parsed_skip_directive(region=region)
@@ -195,13 +196,12 @@ class ThreadSafeSkipper(Skipper):
             if entry.sequence_error is not None:
                 continue
 
-            match action:
-                case "next":
-                    state = _SkipNext(directive=entry)
-                case "start":
-                    state = _SkipRange(directive=entry)
-                case "end":
-                    state = _Include()
+            if action == "next":
+                state = _SkipNext(directive=entry)
+            elif action == "start":
+                state = _SkipRange(directive=entry)
+            else:
+                state = _Include()
 
         return plan
 

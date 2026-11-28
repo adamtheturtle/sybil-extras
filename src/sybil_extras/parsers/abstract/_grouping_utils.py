@@ -55,9 +55,18 @@ def region_start(example: Example | CollectedExample) -> int:
 
 
 class _CountSkipState(enum.Enum):
+    """Structural skip state for the grouped example count."""
+
     INCLUDE = enum.auto()
     NEXT = enum.auto()
     RANGE = enum.auto()
+
+
+_AFTER_SKIP_NEXT = {
+    _CountSkipState.INCLUDE: _CountSkipState.NEXT,
+    _CountSkipState.NEXT: _CountSkipState.NEXT,
+    _CountSkipState.RANGE: _CountSkipState.RANGE,
+}
 
 
 @beartype
@@ -90,8 +99,7 @@ def count_expected_code_blocks(examples: Iterable[Example]) -> int:
         # Skip markers have parsed values like ('next', None)
         match parsed:
             case ("next", object()):
-                if state is not _CountSkipState.RANGE:
-                    state = _CountSkipState.NEXT
+                state = _AFTER_SKIP_NEXT[state]
             case ("start", object()):
                 state = _CountSkipState.RANGE
             case ("end", object()):
