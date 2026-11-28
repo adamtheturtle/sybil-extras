@@ -1,5 +1,6 @@
 """Shared utilities for grouping parsers."""
 
+import enum
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
@@ -53,6 +54,12 @@ def region_start(example: Example | CollectedExample) -> int:
     return example.region.start
 
 
+class _CountSkipState(enum.Enum):
+    INCLUDE = enum.auto()
+    NEXT = enum.auto()
+    RANGE = enum.auto()
+
+
 @beartype
 def count_expected_code_blocks(examples: Iterable[Example]) -> int:
     """Count the expected number of code blocks, accounting for skip
@@ -75,8 +82,7 @@ def count_expected_code_blocks(examples: Iterable[Example]) -> int:
     examples_sorted = sorted(examples, key=region_start)
 
     skipped_count = 0
-    skip_next = False
-    in_skip_range = False
+    state = _CountSkipState.INCLUDE
     non_skip_count = 0
 
     for ex in examples_sorted:
@@ -84,15 +90,16 @@ def count_expected_code_blocks(examples: Iterable[Example]) -> int:
         # Skip markers have parsed values like ('next', None)
         match parsed:
             case ("next", object()):
-                skip_next = True
+                if state is not _CountSkipState.RANGE:
+                    state = _CountSkipState.NEXT
             case ("start", object()):
-                in_skip_range = True
+                state = _CountSkipState.RANGE
             case ("end", object()):
-                in_skip_range = False
-                skip_next = False
+                state = _CountSkipState.INCLUDE
             case _:
-                skip_current = skip_next or in_skip_range
-                skip_next = False
+                skip_current = state is not _CountSkipState.INCLUDE
+                if state is _CountSkipState.NEXT:
+                    state = _CountSkipState.INCLUDE
                 if has_source(example=ex):
                     non_skip_count += 1
                     if skip_current:
