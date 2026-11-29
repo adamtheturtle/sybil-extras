@@ -176,11 +176,10 @@ class ThreadSafeSkipper(Skipper):
 
         for _, region in document.regions:
             if region.evaluator is not self:
-                if isinstance(state, _SkipNext):
+                if not isinstance(state, _Include):
                     plan.directive_for_region[id(region)] = state.directive
-                    state = _Include()
-                elif isinstance(state, _SkipRange):
-                    plan.directive_for_region[id(region)] = state.directive
+                    if isinstance(state, _SkipNext):
+                        state = _Include()
                 continue
 
             action, reason = _parsed_skip_directive(region=region)

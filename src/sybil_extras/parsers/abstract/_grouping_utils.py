@@ -101,30 +101,26 @@ def count_expected_code_blocks(examples: Iterable[Example]) -> int:
     """
     examples_sorted = sorted(examples, key=region_start)
 
-    skipped_count = 0
     state = _CountSkipState.INCLUDE
-    non_skip_count = 0
+    included_count = 0
 
     for ex in examples_sorted:
         parsed = parsed_value(example=ex)
-        # Skip markers have parsed values like ('next', None)
+        # Skip markers have parsed values like ('next', None).
         match parsed:
-            case ("next", object()):
-                state = _after_skip_marker(state=state, marker="next")
-            case ("start", object()):
-                state = _after_skip_marker(state=state, marker="start")
-            case ("end", object()):
-                state = _after_skip_marker(state=state, marker="end")
+            case (str() as marker, object()) if marker in {
+                "next",
+                "start",
+                "end",
+            }:
+                state = _after_skip_marker(state=state, marker=marker)
             case _:
-                skip_current = state is not _CountSkipState.INCLUDE
+                if has_source(example=ex) and state is _CountSkipState.INCLUDE:
+                    included_count += 1
                 if state is _CountSkipState.NEXT:
                     state = _CountSkipState.INCLUDE
-                if has_source(example=ex):
-                    non_skip_count += 1
-                    if skip_current:
-                        skipped_count += 1
 
-    return non_skip_count - skipped_count
+    return included_count
 
 
 @beartype
