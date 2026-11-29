@@ -69,6 +69,17 @@ _AFTER_SKIP_NEXT = {
 }
 
 
+def _after_skip_marker(
+    *, state: _CountSkipState, marker: str
+) -> _CountSkipState:
+    """Apply a structural skip marker during grouped counting."""
+    if marker == "next":
+        return _AFTER_SKIP_NEXT[state]
+    if marker == "start":
+        return _CountSkipState.RANGE
+    return _CountSkipState.INCLUDE
+
+
 @beartype
 def count_expected_code_blocks(examples: Iterable[Example]) -> int:
     """Count the expected number of code blocks, accounting for skip
@@ -99,11 +110,11 @@ def count_expected_code_blocks(examples: Iterable[Example]) -> int:
         # Skip markers have parsed values like ('next', None)
         match parsed:
             case ("next", object()):
-                state = _AFTER_SKIP_NEXT[state]
+                state = _after_skip_marker(state=state, marker="next")
             case ("start", object()):
-                state = _CountSkipState.RANGE
+                state = _after_skip_marker(state=state, marker="start")
             case ("end", object()):
-                state = _CountSkipState.INCLUDE
+                state = _after_skip_marker(state=state, marker="end")
             case _:
                 skip_current = state is not _CountSkipState.INCLUDE
                 if state is _CountSkipState.NEXT:

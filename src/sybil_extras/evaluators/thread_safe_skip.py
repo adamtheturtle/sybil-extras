@@ -82,6 +82,15 @@ class _SkipRange:
 _SkipState = _Include | _SkipNext | _SkipRange
 
 
+def _state_after_directive(*, directive: _SkipDirective) -> _SkipState:
+    """Apply a validated skip directive to the sequence."""
+    if directive.action == "next":
+        return _SkipNext(directive=directive)
+    if directive.action == "start":
+        return _SkipRange(directive=directive)
+    return _Include()
+
+
 @beartype
 @dataclass
 class _DocumentPlan:
@@ -196,12 +205,7 @@ class ThreadSafeSkipper(Skipper):
             if entry.sequence_error is not None:
                 continue
 
-            if action == "next":
-                state = _SkipNext(directive=entry)
-            elif action == "start":
-                state = _SkipRange(directive=entry)
-            else:
-                state = _Include()
+            state = _state_after_directive(directive=entry)
 
         return plan
 
