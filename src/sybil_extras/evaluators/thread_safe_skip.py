@@ -60,6 +60,37 @@ class _SkipDirective:
     decision_lock: "threading.Lock"
 
 
+@dataclass(frozen=True)
+class _Include:
+    """Examples are included by default."""
+
+
+@dataclass(frozen=True)
+class _SkipNext:
+    """Apply one directive to the next non-directive region."""
+
+    directive: _SkipDirective
+
+
+@dataclass(frozen=True)
+class _SkipRange:
+    """Apply a directive until a valid end marker."""
+
+    directive: _SkipDirective
+
+
+_SkipState = _Include | _SkipNext | _SkipRange
+
+
+def _state_after_directive(*, directive: _SkipDirective) -> _SkipState:
+    """Apply a validated skip directive to the sequence."""
+    if directive.action == "next":
+        return _SkipNext(directive=directive)
+    if directive.action == "start":
+        return _SkipRange(directive=directive)
+    return _Include()
+
+
 @beartype
 @dataclass
 class _DocumentPlan:
@@ -141,18 +172,14 @@ class ThreadSafeSkipper(Skipper):
             directive_for_region={},
             skip_directive_for_region={},
         )
-        last_action: str | None = None
-        pending_next: _SkipDirective | None = None
-        active_start: _SkipDirective | None = None
+        state: _SkipState = _Include()
 
         for _, region in document.regions:
             if region.evaluator is not self:
-                if pending_next is not None:
-                    plan.directive_for_region[id(region)] = pending_next
-                    pending_next = None
-                    last_action = "start" if active_start is not None else None
-                elif active_start is not None:
-                    plan.directive_for_region[id(region)] = active_start
+                if not isinstance(state, _Include):
+                    plan.directive_for_region[id(region)] = state.directive
+                    if isinstance(state, _SkipNext):
+                        state = _Include()
                 continue
 
             action, reason = _parsed_skip_directive(region=region)
@@ -168,25 +195,16 @@ class ThreadSafeSkipper(Skipper):
             entry.sequence_error = self._validate_skip_action(
                 action=action,
                 reason=reason,
-                last_action=last_action,
+                last_action=(
+                    None
+                    if isinstance(state, _Include)
+                    else state.directive.action
+                ),
             )
             if entry.sequence_error is not None:
                 continue
 
-            last_action = action
-            if action == "next":
-                pending_next = entry
-            elif action == "start":
-                active_start = entry
-            else:
-                # ``end`` cancels both an open ``start`` interval and
-                # any pending ``next`` directive that has not yet been
-                # consumed by a non-skip example, matching the upstream
-                # ``Skipper.remove`` call which clears per-document
-                # state.
-                active_start = None
-                pending_next = None
-                last_action = None
+            state = _state_after_directive(directive=entry)
 
         return plan
 

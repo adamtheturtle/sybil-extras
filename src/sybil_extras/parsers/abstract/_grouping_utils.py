@@ -1,5 +1,6 @@
 """Shared utilities for grouping parsers."""
 
+import enum
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
@@ -53,6 +54,32 @@ def region_start(example: Example | CollectedExample) -> int:
     return example.region.start
 
 
+class _CountSkipState(enum.Enum):
+    """Structural skip state for the grouped example count."""
+
+    INCLUDE = enum.auto()
+    NEXT = enum.auto()
+    RANGE = enum.auto()
+
+
+_AFTER_SKIP_NEXT = {
+    _CountSkipState.INCLUDE: _CountSkipState.NEXT,
+    _CountSkipState.NEXT: _CountSkipState.NEXT,
+    _CountSkipState.RANGE: _CountSkipState.RANGE,
+}
+
+
+def _after_skip_marker(
+    *, state: _CountSkipState, marker: str
+) -> _CountSkipState:
+    """Apply a structural skip marker during grouped counting."""
+    if marker == "next":
+        return _AFTER_SKIP_NEXT[state]
+    if marker == "start":
+        return _CountSkipState.RANGE
+    return _CountSkipState.INCLUDE
+
+
 @beartype
 def count_expected_code_blocks(examples: Iterable[Example]) -> int:
     """Count the expected number of code blocks, accounting for skip
@@ -74,31 +101,26 @@ def count_expected_code_blocks(examples: Iterable[Example]) -> int:
     """
     examples_sorted = sorted(examples, key=region_start)
 
-    skipped_count = 0
-    skip_next = False
-    in_skip_range = False
-    non_skip_count = 0
+    state = _CountSkipState.INCLUDE
+    included_count = 0
 
     for ex in examples_sorted:
         parsed = parsed_value(example=ex)
-        # Skip markers have parsed values like ('next', None)
+        # Skip markers have parsed values like ('next', None).
         match parsed:
-            case ("next", object()):
-                skip_next = True
-            case ("start", object()):
-                in_skip_range = True
-            case ("end", object()):
-                in_skip_range = False
-                skip_next = False
+            case (str() as marker, object()) if marker in {
+                "next",
+                "start",
+                "end",
+            }:
+                state = _after_skip_marker(state=state, marker=marker)
             case _:
-                skip_current = skip_next or in_skip_range
-                skip_next = False
-                if has_source(example=ex):
-                    non_skip_count += 1
-                    if skip_current:
-                        skipped_count += 1
+                if has_source(example=ex) and state is _CountSkipState.INCLUDE:
+                    included_count += 1
+                if state is _CountSkipState.NEXT:
+                    state = _CountSkipState.INCLUDE
 
-    return non_skip_count - skipped_count
+    return included_count
 
 
 @beartype
