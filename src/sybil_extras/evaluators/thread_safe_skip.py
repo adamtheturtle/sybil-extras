@@ -101,7 +101,7 @@ class _DocumentPlan:
 
 
 @beartype
-def _parsed_skip_directive(
+def _parsed_skip_directive(  # noqa: NTR001
     *, region: Parsed[tuple[str, str | None]]
 ) -> tuple[str, str | None]:
     """Type the pair produced by Sybil's skip parser."""
