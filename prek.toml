@@ -102,6 +102,18 @@ hooks = [
 repo = "local"
 hooks = [
   {
+    id = "patch-linter",
+    name = "Check tests for patching",
+    entry = "uv run --group=dev patch-linter",
+    language = "python",
+    additional_dependencies = ["uv==0.11.7"],
+    args = ["tests", "conftest.py"],
+    pass_filenames = false,
+    always_run = true,
+    stages = ["post-commit"],
+    groups = ["patch-linter"],
+  },
+  {
     id = "actionlint",
     name = "actionlint",
     entry = "uv run --group=dev actionlint",
