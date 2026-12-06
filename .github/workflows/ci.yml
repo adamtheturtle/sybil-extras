@@ -26,7 +26,7 @@ jobs:
           cache-dependency-glob: '**/pyproject.toml'
       - name: Check contracts
         run: uv run --group=dev --group=crosshair crosshair check --analysis_kind=PEP316
-          sybil_extras.languages._normalize_code
+          sybil_extras.languages._normalize_code sybil_extras.parsers.abstract._grouping_utils._after_skip_marker
 
   build:
     strategy:
