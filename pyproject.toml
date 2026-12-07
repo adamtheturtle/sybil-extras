@@ -58,6 +58,7 @@ dev = [
     "doc8==2.0.0",
     "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
     "furo==2025.12.19",
+    "import-linter==2.17",
     "interrogate==1.7.0",
     "karva==0.0.1a14",
     "mypy==2.4.1",
@@ -487,3 +488,21 @@ whitelines = 1
 [tool.no_defaults]
 private_only = true
 per_file_enforcement."tests/**" = "all"
+
+[tool.importlinter]
+root_package = "sybil_extras"
+
+[[tool.importlinter.contracts]]
+id = "parser-backends"
+name = "Concrete parsers use shared parser utilities and stay independent of peer formats"
+type = "independence"
+modules = [
+    "sybil_extras.parsers.djot",
+    "sybil_extras.parsers.markdown",
+    "sybil_extras.parsers.markdown_it",
+    "sybil_extras.parsers.mdx",
+    "sybil_extras.parsers.myst",
+    "sybil_extras.parsers.myst_parser",
+    "sybil_extras.parsers.norg",
+    "sybil_extras.parsers.rest",
+]
