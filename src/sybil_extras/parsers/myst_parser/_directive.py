@@ -10,7 +10,7 @@ from myst_parser.parsers.options import options_to_items
 
 
 @beartype
-def parse_directive(content: str) -> tuple[dict[str, str], str, int]:
+def parse_directive(content: str) -> tuple[dict[str, str], str, int]:  # noqa: NTR001
     """Return options, exact body text and its offset in content lines."""
     lines = content.splitlines(keepends=True)
     body_offset = 0
