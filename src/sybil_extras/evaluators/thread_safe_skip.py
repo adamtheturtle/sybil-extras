@@ -48,7 +48,7 @@ class _Decision:
     skip_reason: str
 
 
-@dataclass
+@dataclass(kw_only=True)
 class _SkipDirective:
     """Resolved metadata about a ``skip`` directive in a document."""
 
@@ -65,14 +65,14 @@ class _Include:
     """Examples are included by default."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _SkipNext:
     """Apply one directive to the next non-directive region."""
 
     directive: _SkipDirective
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _SkipRange:
     """Apply a directive until a valid end marker."""
 
@@ -100,7 +100,7 @@ class _DocumentPlan:
     skip_directive_for_region: dict[int, _SkipDirective]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _ParsedSkipDirective:
     """The action and reason produced by Sybil's skip parser."""
 
