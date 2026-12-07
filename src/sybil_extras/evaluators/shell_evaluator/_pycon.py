@@ -216,6 +216,10 @@ def _require_preservable_output(
     original.  When a chunk with recorded output maps to a group whose
     meaning changed, raise rather than reattach stale output.
 
+    Args:
+        groups: Reformatted source grouped by original statement.
+        chunks: Original statements with their recorded output.
+
     Raises:
         PyconOutputMismatchError: If a reformatted statement changed the
             meaning of an original chunk that has recorded output.
