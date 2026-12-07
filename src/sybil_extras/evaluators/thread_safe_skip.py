@@ -118,7 +118,7 @@ class ThreadSafeSkipper(Skipper):
     decisions are routed through this class's plan-based logic.
     """
 
-    def __init__(self, directive: str) -> None:
+    def __init__(self, *, directive: str) -> None:
         """
         Args:
             directive: The directive name (e.g. ``"skip"``).

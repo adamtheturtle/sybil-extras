@@ -11,11 +11,11 @@ from sybil.typing import Evaluator
 class MultiEvaluator:
     """Run multiple evaluators."""
 
-    def __init__(self, evaluators: Sequence[Evaluator]) -> None:
+    def __init__(self, *, evaluators: Sequence[Evaluator]) -> None:
         """Run multiple evaluators."""
         self._evaluators = evaluators
 
-    def __call__(self, example: Example) -> str | None:
+    def __call__(self, example: Example, /) -> str | None:
         """Run all evaluators."""
         for evaluator in self._evaluators:
             result = evaluator(example)

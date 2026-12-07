@@ -27,7 +27,7 @@ class BlockAccumulatorEvaluator:
     configurable key.
     """
 
-    def __init__(self, namespace_key: str) -> None:
+    def __init__(self, *, namespace_key: str) -> None:
         """Initialize the block accumulator evaluator.
 
         Args:
@@ -37,7 +37,7 @@ class BlockAccumulatorEvaluator:
         self._namespace_key = namespace_key
         self._lock = threading.Lock()
 
-    def __call__(self, example: Example) -> None:
+    def __call__(self, example: Example, /) -> None:
         """Add the parsed code block content to the namespace.
 
         Args:
