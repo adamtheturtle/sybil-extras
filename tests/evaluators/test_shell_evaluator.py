@@ -832,7 +832,8 @@ def _interrupted_write(
     del newline
     _ = self.write_bytes(
         data=data.encode(
-            encoding=encoding or "utf-8", errors=errors or "strict"
+            encoding="utf-8" if encoding is None else encoding,
+            errors="strict" if errors is None else errors,
         )
     )
     raise KeyboardInterrupt

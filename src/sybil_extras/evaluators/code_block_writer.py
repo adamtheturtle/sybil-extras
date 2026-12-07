@@ -127,7 +127,7 @@ def _get_source_newline(*, path: Path, encoding: str | None) -> str | None:
 
 
 @beartype
-def _get_within_code_block_indentation_prefix(example: Example) -> str:
+def _get_within_code_block_indentation_prefix(*, example: Example) -> str:
     """Get the indentation of the parsed code in the example."""
     first_line = example_source(example=example).split(sep="\n", maxsplit=1)[0]
     region_text = example.document.text[
@@ -319,7 +319,7 @@ def _get_modified_region_text(
         prefixed_blank_lines = textwrap.indent(
             text=edit.replace_old_not_indented,
             prefix=edit.within_code_block_indent_prefix,
-            predicate=lambda _line: True,
+            predicate=lambda _line, /: True,
         )
         bare_prefixed_blank_lines = re.sub(
             pattern=(
@@ -457,7 +457,7 @@ class CodeBlockWriterEvaluator:
         self._namespace_key = namespace_key
         self._encoding = encoding
 
-    def __call__(self, example: Example) -> str | None:
+    def __call__(self, example: Example, /) -> str | None:
         """Run the wrapped evaluator and write any modifications back.
 
         If the wrapped evaluator raises an exception, modifications are

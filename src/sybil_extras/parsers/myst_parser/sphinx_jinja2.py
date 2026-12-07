@@ -73,21 +73,19 @@ class SphinxJinja2Parser:
             else:
                 region_end = len(document.text)
 
-            options, body, _ = parse_directive(
-                content=token.content,
-            )
+            directive = parse_directive(content=token.content)
 
             lexemes: dict[str, str | dict[str, str]] = {
                 "directive": "jinja",
                 "arguments": arguments,
-                "source": body,
-                "options": options,
+                "source": directive.body,
+                "options": directive.options,
             }
 
             region = Region(
                 start=region_start,
                 end=region_end,
-                parsed=body,
+                parsed=directive.body,
                 evaluator=self._evaluator,
                 lexemes=lexemes,
             )

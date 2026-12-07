@@ -138,7 +138,7 @@ class _ShellCommandRunner:
         self._source_preparer = source_preparer
         self._result_transformer = result_transformer
 
-    def __call__(self, example: Example) -> None:
+    def __call__(self, example: Example, /) -> None:
         """Run the shell command on the example file."""
         if self._use_pty and self._system_name() == "Windows":
             msg = "Pseudo-terminal not supported on Windows."
@@ -305,6 +305,6 @@ class ShellCommandEvaluator:
         else:
             self._evaluator = runner
 
-    def __call__(self, example: Example) -> None:
+    def __call__(self, example: Example, /) -> None:
         """Run the shell command on the example file."""
-        _ = self._evaluator(example=example)
+        _ = self._evaluator(example)

@@ -1,6 +1,7 @@
 """Tests for the markdown_it CodeBlockParser."""
 
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 from sybil import Sybil
@@ -104,13 +105,16 @@ def test_code_block_inside_blockquote(tmp_path: Path) -> None:
     MarkdownIt correctly parses fenced code blocks inside blockquotes and
     strips the blockquote prefixes from the content.
     """
-    content = """> Here's a quoted code block:
->
-> ```python
-> def hello() -> None:
->     print("Hello")
-> ```
-"""
+    content = dedent(
+        text="""\
+        > Here's a quoted code block:
+        >
+        > ```python
+        > def hello() -> None:
+        >     print("Hello")
+        > ```
+    """
+    )
     test_file = tmp_path / "test.md"
     _ = test_file.write_text(data=content, encoding="utf-8")
 

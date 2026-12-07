@@ -154,7 +154,7 @@ def run_command(
 
 
 @beartype
-def _count_leading_newlines(s: str) -> int:
+def _count_leading_newlines(*, s: str) -> int:
     """Count the number of leading newline characters in a string.
 
     Args:

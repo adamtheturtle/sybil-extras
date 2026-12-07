@@ -126,6 +126,7 @@ hooks = [
     types = ["python"],
     files = { glob = ["tests/**/*.py", "conftest.py"] },
     stages = ["pre-commit"],
+    groups = ["lint-pre-commit"]
   },
   {
     id = "actionlint",
@@ -385,6 +386,17 @@ hooks = [
     groups = ["lint-pre-commit"]
   },
   {
+    id = "format-dedent",
+    name = "Format multiline strings with dedent",
+    entry = "uv run --isolated --python 3.14 --only-group format-dedent format-dedent --add-dedent --write --keyword-argument --line-length 79",
+    language = "python",
+    additional_dependencies = ["uv==0.13.10"],
+    types = ["python"],
+    files = { glob = "**/*.py" },
+    stages = ["pre-commit"],
+    groups = ["lint-pre-commit"],
+  },
+  {
     id = "ruff-check-fix",
     name = "Ruff check fix",
     entry = "uv run --group=dev -m ruff check --fix",
@@ -601,4 +613,19 @@ hooks = [
     stages = ["pre-commit"],
     require_serial = true,
   },
+]
+
+[[repos]]
+repo = "local"
+hooks = [
+  {
+    id = "import-linter",
+    name = "Import Linter",
+    entry = "uv run --group=dev lint-imports --no-cache",
+    language = "system",
+    pass_filenames = false,
+    always_run = true,
+    stages = ["pre-push"],
+    groups = ["lint-pre-push"]
+  }
 ]

@@ -48,7 +48,7 @@ class _Decision:
     skip_reason: str
 
 
-@dataclass
+@dataclass(kw_only=True)
 class _SkipDirective:
     """Resolved metadata about a ``skip`` directive in a document."""
 
@@ -65,14 +65,14 @@ class _Include:
     """Examples are included by default."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _SkipNext:
     """Apply one directive to the next non-directive region."""
 
     directive: _SkipDirective
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _SkipRange:
     """Apply a directive until a valid end marker."""
 
@@ -100,12 +100,21 @@ class _DocumentPlan:
     skip_directive_for_region: dict[int, _SkipDirective]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _ParsedSkipDirective:
+    """The action and reason produced by Sybil's skip parser."""
+
+    action: str
+    reason: str | None
+
+
 @beartype
-def _parsed_skip_directive(  # noqa: NTR001
+def _parsed_skip_directive(
     *, region: Parsed[tuple[str, str | None]]
-) -> tuple[str, str | None]:
-    """Type the pair produced by Sybil's skip parser."""
-    return region.parsed
+) -> _ParsedSkipDirective:
+    """Name the fields from Sybil's skip parser."""
+    action, reason = region.parsed
+    return _ParsedSkipDirective(action=action, reason=reason)
 
 
 @beartype
@@ -118,7 +127,7 @@ class ThreadSafeSkipper(Skipper):
     decisions are routed through this class's plan-based logic.
     """
 
-    def __init__(self, directive: str) -> None:
+    def __init__(self, *, directive: str) -> None:
         """
         Args:
             directive: The directive name (e.g. ``"skip"``).
@@ -129,7 +138,7 @@ class ThreadSafeSkipper(Skipper):
         )
         self._lock = threading.RLock()
 
-    def _plan_for(self, document: Document) -> _DocumentPlan:
+    def _plan_for(self, *, document: Document) -> _DocumentPlan:
         """Return the plan for ``document``, building it under lock."""
         with self._lock:
             plan = self._plans.get(key=document)
@@ -164,7 +173,7 @@ class ThreadSafeSkipper(Skipper):
             return ValueError("Cannot have condition on 'skip: end'")
         return None
 
-    def _build_plan(self, document: Document) -> _DocumentPlan:
+    def _build_plan(self, *, document: Document) -> _DocumentPlan:
         """Walk ``document.regions`` and resolve each region's skip
         state.
         """
@@ -182,19 +191,19 @@ class ThreadSafeSkipper(Skipper):
                         state = _Include()
                 continue
 
-            action, reason = _parsed_skip_directive(region=region)
+            parsed = _parsed_skip_directive(region=region)
             entry = _SkipDirective(
                 region=region,
-                action=action,
-                reason=reason,
+                action=parsed.action,
+                reason=parsed.reason,
                 sequence_error=None,
                 decision=None,
                 decision_lock=threading.Lock(),
             )
             plan.skip_directive_for_region[id(region)] = entry
             entry.sequence_error = self._validate_skip_action(
-                action=action,
-                reason=reason,
+                action=parsed.action,
+                reason=parsed.reason,
                 last_action=(
                     None
                     if isinstance(state, _Include)
