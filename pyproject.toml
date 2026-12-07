@@ -105,6 +105,7 @@ dev = [
     "zizmor==1.33.1",
 ]
 crosshair = [ "crosshair-tool==0.0.115" ]
+format-dedent = [ "format-dedent==0.2.0" ]
 release = [ "check-wheel-contents==0.6.3", "towncrier==26.9.0" ]
 
 [tool.setuptools]
@@ -117,6 +118,11 @@ package-data.sybil_extras = [
 zip-safe = false
 
 [tool.setuptools_scm]
+
+[tool.uv]
+# Remove this source override when the fix ships on PyPI.
+# https://github.com/15r10nk/format-dedent/issues/6
+sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
 
 [tool.ruff]
 line-length = 79
