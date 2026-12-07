@@ -319,7 +319,7 @@ def _get_modified_region_text(
         prefixed_blank_lines = textwrap.indent(
             text=edit.replace_old_not_indented,
             prefix=edit.within_code_block_indent_prefix,
-            predicate=lambda _line: True,
+            predicate=lambda _line: True,  # noqa: KW003
         )
         bare_prefixed_blank_lines = re.sub(
             pattern=(

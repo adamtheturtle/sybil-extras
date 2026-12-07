@@ -92,7 +92,7 @@ dev = [
     # ``sphinxcontrib-towncrier`` renders unreleased news fragments
     # as Markdown in docs/source/unreleased.md during Sphinx builds.
     "sphinxcontrib-towncrier==0.5.0a0",
-    "strict-kwargs==2026.11.14",
+    "strict-kwargs==2026.12.6",
     "sybil==10.2.0",
     "towncrier==26.9.0",
     "ty==0.0.115",
@@ -161,7 +161,7 @@ lint.per-file-ignores."tests/{_typing,conftest}.py" = [
 lint.unfixable = [
     "ERA001",
 ]
-lint.external = [ "NOD" ]
+lint.external = [ "KW003", "NOD" ]
 lint.flake8-pytest-style.parametrize-values-type = "tuple"
 lint.flake8-tidy-imports.banned-api."operator.attrgetter".msg = "operator.attrgetter is banned: use a lambda instead."
 lint.flake8-tidy-imports.banned-api."typing.cast".msg = """\
@@ -454,6 +454,20 @@ ignore_names = [
 ]
 
 [tool.strict_kwargs]
+# Existing callable contracts retained during the KW003 rollout.
+ignore_definitions = [
+    "src.sybil_extras.evaluators._subprocess_utils._count_leading_newlines",
+    "src.sybil_extras.evaluators.block_accumulator.BlockAccumulatorEvaluator.__call__",
+    "src.sybil_extras.evaluators.block_accumulator.BlockAccumulatorEvaluator.__init__",
+    "src.sybil_extras.evaluators.code_block_writer.CodeBlockWriterEvaluator.__call__",
+    "src.sybil_extras.evaluators.code_block_writer._get_within_code_block_indentation_prefix",
+    "src.sybil_extras.evaluators.multi.MultiEvaluator.__call__",
+    "src.sybil_extras.evaluators.multi.MultiEvaluator.__init__",
+    "src.sybil_extras.evaluators.no_op.NoOpEvaluator.__call__",
+    "src.sybil_extras.evaluators.shell_evaluator.ShellCommandEvaluator.__call__",
+    "src.sybil_extras.evaluators.shell_evaluator._ShellCommandRunner.__call__",
+    "src.sybil_extras.evaluators.thread_safe_skip.ThreadSafeSkipper.__init__",
+]
 ignore_names = [
     # ``builtins.eval`` has a version-gated typeshed signature: on
     # 3.13+ ``globals`` and ``locals`` are positional-or-keyword,
