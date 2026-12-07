@@ -29,12 +29,10 @@ class DirectiveInNorgCommentLexer:
         """Initialize the norg infirm tag lexer.
 
         Args:
-            directive: A str containing a regular expression pattern to match
-                directive names.
-            arguments: A str containing a regular expression pattern to match
-                directive arguments.
-            mapping: Rename lexemes from the mapping's keys to its
-                values. Return only mapped lexemes in Region objects.
+            directive: A regular expression matching directive names.
+            arguments: A regular expression matching directive arguments.
+            mapping: Rename lexemes using the given names and replacements.
+                Include only mapped lexemes in each region.
         """
         # Pattern to match norg infirm tags with directives
         # Format: .directive: argument or .directive

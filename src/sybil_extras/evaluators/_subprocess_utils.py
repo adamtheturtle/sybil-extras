@@ -54,7 +54,7 @@ def run_command(
         process's file descriptors.
 
     Raises:
-        ValueError: If a requested subprocess output pipe is unavailable.
+        ValueError: If a requested child process output pipe is unavailable.
     """
     if use_pty:
         stdout_master_fd: int = -1
