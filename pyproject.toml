@@ -107,6 +107,7 @@ dev = [
 ]
 crosshair = [ "crosshair-tool==0.0.116" ]
 format-dedent = [ "format-dedent==0.2.0" ]
+pydoclint = [ "flake8==7.5.0", "pydoclint==0.12.0" ]
 release = [ "check-wheel-contents==0.6.3", "towncrier==26.9.0" ]
 
 [tool.setuptools]
