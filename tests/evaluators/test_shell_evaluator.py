@@ -858,7 +858,7 @@ def test_interrupted_temp_file_write(*, rst_file: Path) -> None:
     """
 
     def temporary_path(*, example: Example) -> Path:
-        """Return a path that interrupts the evaluator's write."""
+        """Return a path that interrupts the temporary file write."""
         path = make_temp_file_path(example=example)
         path_classes: dict[type[Path], type[Path]] = {
             WindowsPath: InterruptingWindowsPath,
