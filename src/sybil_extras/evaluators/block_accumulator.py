@@ -42,6 +42,9 @@ class BlockAccumulatorEvaluator:
 
         Args:
             example: The example to evaluate.
+
+        Raises:
+            TypeError: If the accumulated blocks are not iterable.
         """
         with self._lock:
             namespace: Mapping[str, object] = example.document.namespace

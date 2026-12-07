@@ -32,12 +32,6 @@ class DirectiveInHTMLCommentLexer:
     - ``arguments`` as a :class:`str`.
     - ``source`` as a :class:`~sybil.Lexeme` (empty for single-line
       directives).
-
-    Args:
-        directive: A string containing a regular expression pattern to
-            match directive names.
-        arguments: A string containing a regular expression pattern to
-            match directive arguments.
     """
 
     def __init__(
@@ -46,7 +40,14 @@ class DirectiveInHTMLCommentLexer:
         directive: str,
         arguments: str = ".*?",
     ) -> None:
-        """Initialize the lexer."""
+        """Initialize the lexer.
+
+        Args:
+            directive: A string containing a regular expression pattern to
+                match directive names.
+            arguments: A string containing a regular expression pattern to
+                match directive arguments.
+        """
         self._directive_pattern = re.compile(
             pattern=rf"^[ \t]*<!--+\s*(?:;\s*)?(?P<directive>{directive})"
             rf":?\s*(?P<arguments>{arguments})\s*"
@@ -127,12 +128,6 @@ class DirectiveInPercentCommentLexer:
     - ``arguments`` as a :class:`str`.
     - ``source`` as a :class:`~sybil.Lexeme` (empty for single-line
       directives).
-
-    Args:
-        directive: A string containing a regular expression pattern to
-            match directive names.
-        arguments: A string containing a regular expression pattern to
-            match directive arguments.
     """
 
     def __init__(
@@ -141,7 +136,14 @@ class DirectiveInPercentCommentLexer:
         directive: str,
         arguments: str = ".*?",
     ) -> None:
-        """Initialize the lexer."""
+        """Initialize the lexer.
+
+        Args:
+            directive: A string containing a regular expression pattern to
+                match directive names.
+            arguments: A string containing a regular expression pattern to
+                match directive arguments.
+        """
         self._directive_pattern = re.compile(
             pattern=rf"^\s*(?P<directive>{directive})"
             rf":?\s*(?P<arguments>{arguments})\s*$",

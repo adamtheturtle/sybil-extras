@@ -18,6 +18,7 @@ project = _pyproject_config.name
 author = _pyproject_config.author
 
 extensions = [
+    "sphinx.ext.autodoc",
     "sphinx.ext.coverage",
     "myst_parser",
     "sphinx.ext.intersphinx",

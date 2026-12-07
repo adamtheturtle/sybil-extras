@@ -56,6 +56,12 @@ class PyconSourcePreparer:
     def __call__(self, *, example: Example) -> str:
         """Return the Python code extracted from the pycon example.
 
+        Args:
+            example: The parsed pycon example to prepare.
+
+        Returns:
+            Python source extracted from the example's prompts.
+
         Raises:
             InvalidPyconError: If the pycon content has lines before
                 the first prompt.

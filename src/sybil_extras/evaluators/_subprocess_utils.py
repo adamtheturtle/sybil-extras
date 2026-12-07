@@ -52,6 +52,9 @@ def run_command(
         A ``CompletedProcess`` object.  ``stdout`` and ``stderr`` are
         ``None`` because output is streamed directly to the parent
         process's file descriptors.
+
+    Raises:
+        ValueError: If a requested subprocess output pipe is unavailable.
     """
     if use_pty:
         stdout_master_fd: int = -1
