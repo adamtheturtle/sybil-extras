@@ -365,6 +365,7 @@ hooks = [
   },
   {
     id = "strict-kwargs-definitions",
+    groups = ["lint-pre-commit"],
     name = "strict-kwargs definitions",
     entry = "uv run --group=dev strict-kwargs check --require-explicit-parameter-kinds",
     language = "python",
