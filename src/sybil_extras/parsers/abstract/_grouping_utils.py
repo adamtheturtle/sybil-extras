@@ -69,10 +69,20 @@ _AFTER_SKIP_NEXT = {
 }
 
 
+# Add @beartype once CrossHair can check contracts on wrapped functions.
+# Verify that CrossHair catches a "next" marker interrupting an active range.
+# https://github.com/pschanely/CrossHair/issues/626
 def _after_skip_marker(
     *, state: _CountSkipState, marker: str
 ) -> _CountSkipState:
-    """Apply a structural skip marker during grouped counting."""
+    """Apply a structural skip marker during grouped counting.
+
+    post[]:
+        marker != "start" or _ is _CountSkipState.RANGE
+        marker != "end" or _ is _CountSkipState.INCLUDE
+        marker != "next" or _ is not _CountSkipState.INCLUDE
+        marker != "next" or (_.name == "RANGE") == (state.name == "RANGE")
+    """
     if marker == "next":
         return _AFTER_SKIP_NEXT[state]
     if marker == "start":
