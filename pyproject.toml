@@ -307,6 +307,7 @@ ignore = [
     ".checkmake-config.ini",
     ".git_archival.txt",
     ".prettierrc",
+    ".pydoclint-baseline",
     ".shellcheckrc",
     ".vale.ini",
     ".vscode/**",
