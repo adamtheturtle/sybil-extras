@@ -3,7 +3,7 @@
 import contextlib
 import platform
 import subprocess
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -102,6 +102,7 @@ class _ShellCommandRunner:
         namespace_key: str,
         source_preparer: SourcePreparer,
         result_transformer: ResultTransformer,
+        system_name: Callable[[], str],
     ) -> None:
         """Initialize the shell command runner.
 
@@ -121,6 +122,7 @@ class _ShellCommandRunner:
             source_preparer: A callable that extracts source from an example.
             result_transformer: A callable that transforms the result before
                 it is written back.
+            system_name: A callable that returns the operating system name.
         """
         self._args = args
         self._env = env
@@ -129,6 +131,7 @@ class _ShellCommandRunner:
         self._write_to_file = write_to_file
         self._newline = newline
         self._use_pty = use_pty
+        self._system_name = system_name
         self._encoding = encoding
         self._on_modify = on_modify
         self._namespace_key = namespace_key
@@ -137,7 +140,7 @@ class _ShellCommandRunner:
 
     def __call__(self, example: Example, /) -> None:
         """Run the shell command on the example file."""
-        if self._use_pty and platform.system() == "Windows":
+        if self._use_pty and self._system_name() == "Windows":
             msg = "Pseudo-terminal not supported on Windows."
             raise ValueError(msg)
 
@@ -237,6 +240,7 @@ class ShellCommandEvaluator:
         on_modify: _ExampleModified | None = None,
         source_preparer: SourcePreparer = NOOP_SOURCE_PREPARER,
         result_transformer: ResultTransformer = NOOP_RESULT_TRANSFORMER,
+        system_name: Callable[[], str] = platform.system,
     ) -> None:
         """Initialize the evaluator.
 
@@ -270,6 +274,7 @@ class ShellCommandEvaluator:
             result_transformer: A callable that transforms the result content
                 before it is written back to the document. By default the
                 content is used as-is.
+            system_name: A callable returning the operating system name.
 
         Raises:
             ValueError: If pseudo-terminal is requested on Windows.
@@ -288,6 +293,7 @@ class ShellCommandEvaluator:
             namespace_key=namespace_key,
             source_preparer=source_preparer,
             result_transformer=result_transformer,
+            system_name=system_name,
         )
         self._evaluator: _ShellCommandRunner | CodeBlockWriterEvaluator
         if write_to_file:
