@@ -138,9 +138,9 @@ class CodeBlockParser:
         source_text = token.content
         body_offset = 0
         if is_directive:
-            _, source_text, body_offset = parse_directive(
-                content=token.content,
-            )
+            directive = parse_directive(content=token.content)
+            source_text = directive.body
+            body_offset = directive.body_offset
 
         source_start_line = start_line + 1 + body_offset
         if source_start_line < len(offsets):

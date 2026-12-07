@@ -64,7 +64,7 @@ def test_examples({arguments}):
 
 
 @beartype
-def generate_karva_tests(  # noqa: NTR001
+def generate_karva_tests(
     *, reference: str, paths: Sequence[Path], destination: Path
 ) -> tuple[Path, ...]:
     """Write one native test module per matching document and
