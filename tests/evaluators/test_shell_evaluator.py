@@ -839,7 +839,9 @@ def _interrupted_write(
 
 
 class InterruptingPosixPath(PosixPath):
-    """A POSIX path whose writes are interrupted after creating the file."""
+    """A POSIX path whose writes are interrupted after creating the
+    file.
+    """
 
     write_text = _interrupted_write
 
@@ -851,7 +853,9 @@ class InterruptingWindowsPath(WindowsPath):
 
 
 def test_interrupted_temp_file_write(*, rst_file: Path) -> None:
-    """An interrupted write removes the partially created temporary file."""
+    """An interrupted write removes the partially created temporary
+    file.
+    """
 
     def temporary_path(*, example: Example) -> Path:
         """Return a path that interrupts the evaluator's write."""
