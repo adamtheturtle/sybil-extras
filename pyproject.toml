@@ -464,7 +464,7 @@ ignore_names = [
 
 [tool.strict_kwargs]
 select = [ "ALL" ]
-definition_paths = [ "src/sybil_extras/evaluators" ]
+definition_paths = [ "src/sybil_extras/evaluators", "src/sybil_extras/integrations" ]
 ignore_names = [
     # ``builtins.eval`` has a version-gated typeshed signature: on
     # 3.13+ ``globals`` and ``locals`` are positional-or-keyword,
