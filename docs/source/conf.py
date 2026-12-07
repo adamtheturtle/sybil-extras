@@ -128,5 +128,3 @@ rst_prolog = f"""
 .. |github-owner| replace:: adamtheturtle
 .. |github-repository| replace:: sybil-extras
 """
-
-coverage_modules = ["sybil_extras"]
