@@ -46,15 +46,17 @@ class _ConcurrencyTrackingNamespace(dict[str, object]):
 
 def test_concurrent_evaluation_retains_all_blocks(tmp_path: Path) -> None:
     """Concurrent evaluations serialize namespace updates."""
-    content = """\
-.. code-block:: python
+    content = textwrap.dedent(
+        text="""\
+        .. code-block:: python
 
-   first
+           first
 
-.. code-block:: python
+        .. code-block:: python
 
-   second
-"""
+           second
+    """
+    )
     test_document = tmp_path / "test.rst"
     _ = test_document.write_text(data=content, encoding="utf-8")
     evaluator = BlockAccumulatorEvaluator(namespace_key="blocks")
@@ -122,19 +124,21 @@ def test_document_code_conflicts_with_accumulated_blocks(
 
 def test_accumulates_blocks(tmp_path: Path) -> None:
     """The evaluator accumulates parsed code blocks in the namespace."""
-    content = """\
-.. code-block:: python
+    content = textwrap.dedent(
+        text="""\
+        .. code-block:: python
 
-   x = 1
+           x = 1
 
-.. code-block:: python
+        .. code-block:: python
 
-   y = 2
+           y = 2
 
-.. code-block:: python
+        .. code-block:: python
 
-   z = 3
-"""
+           z = 3
+    """
+    )
     test_document = tmp_path / "test.rst"
     _ = test_document.write_text(data=content, encoding="utf-8")
 
@@ -151,15 +155,17 @@ def test_accumulates_blocks(tmp_path: Path) -> None:
 
 def test_custom_namespace_key(tmp_path: Path) -> None:
     """The evaluator can use a custom namespace key."""
-    content = """\
-.. code-block:: python
+    content = textwrap.dedent(
+        text="""\
+        .. code-block:: python
 
-   x = 1
+           x = 1
 
-.. code-block:: python
+        .. code-block:: python
 
-   y = 2
-"""
+           y = 2
+    """
+    )
     test_document = tmp_path / "test.rst"
     _ = test_document.write_text(data=content, encoding="utf-8")
 
@@ -176,11 +182,13 @@ def test_custom_namespace_key(tmp_path: Path) -> None:
 
 def test_single_block(tmp_path: Path) -> None:
     """The evaluator handles a single code block."""
-    content = """\
-.. code-block:: python
+    content = textwrap.dedent(
+        text="""\
+        .. code-block:: python
 
-   x = 1
-"""
+           x = 1
+    """
+    )
     test_document = tmp_path / "test.rst"
     _ = test_document.write_text(data=content, encoding="utf-8")
 
@@ -197,15 +205,17 @@ def test_single_block(tmp_path: Path) -> None:
 
 def test_preserves_content(tmp_path: Path) -> None:
     """The evaluator preserves the exact content of code blocks."""
-    content = """\
-.. code-block:: python
+    content = textwrap.dedent(
+        text="""\
+        .. code-block:: python
 
-   # Comment with special chars: !@#$%^&*()
-   x = "string with 'quotes'"
-   y = '''triple
-   quoted
-   string'''
-"""
+           # Comment with special chars: !@#$%^&*()
+           x = "string with 'quotes'"
+           y = '''triple
+           quoted
+           string'''
+    """
+    )
     test_document = tmp_path / "test.rst"
     _ = test_document.write_text(data=content, encoding="utf-8")
 
@@ -217,10 +227,12 @@ def test_preserves_content(tmp_path: Path) -> None:
     for example in document.examples():
         example.evaluate()
 
-    expected_content = """\
-# Comment with special chars: !@#$%^&*()
-x = "string with 'quotes'"
-y = '''triple
-quoted
-string'''"""
+    expected_content = textwrap.dedent(
+        text="""\
+        # Comment with special chars: !@#$%^&*()
+        x = "string with 'quotes'"
+        y = '''triple
+        quoted
+        string'''"""
+    )
     assert document.namespace["blocks"] == [expected_content]

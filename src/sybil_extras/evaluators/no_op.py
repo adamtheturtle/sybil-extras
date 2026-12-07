@@ -11,5 +11,5 @@ class NoOpEvaluator:
     This is useful for testing and debugging.
     """
 
-    def __call__(self, _: Example) -> None:
+    def __call__(self, _: Example, /) -> None:
         """Do nothing."""

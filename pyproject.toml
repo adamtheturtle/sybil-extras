@@ -58,19 +58,21 @@ dev = [
     "doc8==2.0.0",
     "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
     "furo==2025.12.19",
+    "import-linter==2.17",
     "interrogate==1.7.0",
     "karva==0.0.1a14",
     "mypy==2.4.1",
     "mypy-pytest-parametrize==2026.10.5.1",
     "mypy-strict-kwargs==2026.10.19",
     "no-defaults==2026.9.1",
+    "no-tuple-returns==2026.12.7",
     "prek==0.6.0",
     "pydocstringformatter==1.0.0",
     "pydocstyle==6.3",
     "pylint[spelling]==4.1.5",
     "pylint-per-file-ignores==4.0.0",
-    "pyproject-fmt==2.31.3",
-    "pyrefly==1.5.1",
+    "pyproject-fmt==2.31.4",
+    "pyrefly==1.5.2",
     "pyright==1.1.414",
     "pyroma==5.0.1",
     "pytest==9.2.0",
@@ -92,17 +94,18 @@ dev = [
     # ``sphinxcontrib-towncrier`` renders unreleased news fragments
     # as Markdown in docs/source/unreleased.md during Sphinx builds.
     "sphinxcontrib-towncrier==0.5.0a0",
-    "strict-kwargs==2026.11.14",
+    "strict-kwargs==2026.12.7.post2",
     "sybil==10.2.0",
     "towncrier==26.9.0",
-    "ty==0.0.115",
-    "uv==0.13.10",
+    "ty==1.1.0",
+    "uv==0.13.12",
     "vale==3.29.0.0",
     "vulture==2.16",
     "yamlfix==1.19.1",
     "zizmor==1.33.1",
 ]
-crosshair = [ "crosshair-tool==0.0.115" ]
+crosshair = [ "crosshair-tool==0.0.116" ]
+format-dedent = [ "format-dedent==0.2.0" ]
 release = [ "check-wheel-contents==0.6.3", "towncrier==26.9.0" ]
 
 [tool.setuptools]
@@ -115,6 +118,11 @@ package-data.sybil_extras = [
 zip-safe = false
 
 [tool.setuptools_scm]
+
+[tool.uv]
+# Remove this source override when the fix ships on PyPI.
+# https://github.com/15r10nk/format-dedent/issues/6
+sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
 
 [tool.ruff]
 line-length = 79
@@ -454,6 +462,9 @@ ignore_names = [
 ]
 
 [tool.strict_kwargs]
+require_keyword_only_dataclasses = true
+require_explicit_parameter_kinds = true
+definition_paths = [ "src/sybil_extras/evaluators" ]
 ignore_names = [
     # ``builtins.eval`` has a version-gated typeshed signature: on
     # 3.13+ ``globals`` and ``locals`` are positional-or-keyword,
@@ -486,3 +497,21 @@ whitelines = 1
 [tool.no_defaults]
 private_only = true
 per_file_enforcement."tests/**" = "all"
+
+[tool.importlinter]
+root_package = "sybil_extras"
+
+[[tool.importlinter.contracts]]
+id = "parser-backends"
+name = "Concrete parsers use shared parser utilities and stay independent of peer formats"
+type = "independence"
+modules = [
+    "sybil_extras.parsers.djot",
+    "sybil_extras.parsers.markdown",
+    "sybil_extras.parsers.markdown_it",
+    "sybil_extras.parsers.mdx",
+    "sybil_extras.parsers.myst",
+    "sybil_extras.parsers.myst_parser",
+    "sybil_extras.parsers.norg",
+    "sybil_extras.parsers.rest",
+]

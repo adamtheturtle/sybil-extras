@@ -2,6 +2,7 @@
 parser.
 """
 
+from dataclasses import dataclass
 from textwrap import dedent
 
 from beartype import beartype
@@ -9,8 +10,17 @@ from myst_parser.parsers.directives import is_option_line
 from myst_parser.parsers.options import options_to_items
 
 
+@dataclass(frozen=True, slots=True)
+class ParsedDirective:
+    """The options and source lines in a directive."""
+
+    options: dict[str, str]
+    body: str
+    body_offset: int
+
+
 @beartype
-def parse_directive(content: str) -> tuple[dict[str, str], str, int]:
+def parse_directive(content: str) -> ParsedDirective:
     """Return options, exact body text and its offset in content lines."""
     lines = content.splitlines(keepends=True)
     body_offset = 0
@@ -36,4 +46,6 @@ def parse_directive(content: str) -> tuple[dict[str, str], str, int]:
     body = "".join(lines[body_offset:])
     if not bool(body.strip()):
         body = ""
-    return dict(options), body, body_offset
+    return ParsedDirective(
+        options=dict(options), body=body, body_offset=body_offset
+    )

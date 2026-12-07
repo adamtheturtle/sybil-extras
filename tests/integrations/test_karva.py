@@ -4,6 +4,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -31,49 +32,58 @@ def test_document_lifecycle(
     project.mkdir()
     config = project / "sybil_config.py"
     _ = config.write_text(
-        data="""import os
-from pathlib import Path
-from sybil import Sybil
-from sybil.parsers.rest import DocTestParser
+        data=dedent(
+            text="""\
+      import os
+      from pathlib import Path
+      from sybil import Sybil
+      from sybil.parsers.rest import DocTestParser
 
-def setup(namespace):
-    namespace["counter"] = 0
-    with open(f"events-{os.getpid()}.txt", "a") as events:
-        events.write("setup\\n")
+      def setup(namespace):
+          namespace["counter"] = 0
+          with open(f"events-{os.getpid()}.txt", "a") as events:
+              events.write("setup\\n")
 
-def teardown(namespace):
-    assert namespace["counter"] == 3
-    with open(f"events-{os.getpid()}.txt", "a") as events:
-        events.write("teardown\\n")
+      def teardown(namespace):
+          assert namespace["counter"] == 3
+          with open(f"events-{os.getpid()}.txt", "a") as events:
+              events.write("teardown\\n")
 
-sybil = Sybil(parsers=[DocTestParser()], path=str(Path(__file__).parent),
-              patterns=["*.rst"], fixtures=["fresh", "shared"],
-              setup=setup, teardown=teardown)
-""",
+      sybil = Sybil(parsers=[DocTestParser()], path=str(Path(__file__).parent),
+                    patterns=["*.rst"], fixtures=["fresh", "shared"],
+                    setup=setup, teardown=teardown)
+        """
+        ),
         encoding="utf-8",
     )
     _ = (project / "conftest.py").write_text(
-        data="""import os
-import karva
+        data=dedent(
+            text="""\
+            import os
+            import karva
 
-@karva.fixture(scope="module")
-def shared():
-    return []
+            @karva.fixture(scope="module")
+            def shared():
+                return []
 
-@karva.fixture
-def fresh():
-    with open(f"events-{os.getpid()}.txt", "a") as events:
-        events.write("fixture setup\\n")
-    yield []
-    with open(f"events-{os.getpid()}.txt", "a") as events:
-        events.write("fixture teardown\\n")
-""",
+            @karva.fixture
+            def fresh():
+                with open(f"events-{os.getpid()}.txt", "a") as events:
+                    events.write("fixture setup\\n")
+                yield []
+                with open(f"events-{os.getpid()}.txt", "a") as events:
+                    events.write("fixture teardown\\n")
+        """
+        ),
         encoding="utf-8",
     )
-    source = """>>> assert fresh == []
->>> fresh.append("value"); shared.append("value"); counter += 1
->>> assert shared == ["value"]; assert counter == 1; counter += 2
-"""
+    source = dedent(
+        text="""\
+        >>> assert fresh == []
+        >>> fresh.append("value"); shared.append("value"); counter += 1
+        >>> assert shared == ["value"]; assert counter == 1; counter += 2
+    """
+    )
     for name in ("one.rst", "two.rst"):
         _ = (project / name).write_text(data=source, encoding="utf-8")
     # Import the real configuration before generating tests, then remove only
@@ -120,29 +130,35 @@ def test_failure_and_skip(
     cleanup.
     """
     _ = (tmp_path / "sybil_config.py").write_text(
-        data="""from pathlib import Path
-from sybil import Sybil
-from sybil.parsers.rest import DocTestParser, SkipParser
+        data=dedent(
+            text="""\
+            from pathlib import Path
+            from sybil import Sybil
+            from sybil.parsers.rest import DocTestParser, SkipParser
 
-def teardown(namespace):
-    assert namespace["after_failure"] == 42
-    Path("cleanup.txt").write_text("complete")
+            def teardown(namespace):
+                assert namespace["after_failure"] == 42
+                Path("cleanup.txt").write_text("complete")
 
-sybil = Sybil(parsers=[DocTestParser(), SkipParser()],
-              path=str(Path(__file__).parent),
-              patterns=["*.rst"], teardown=teardown)
-""",
+            sybil = Sybil(parsers=[DocTestParser(), SkipParser()],
+                          path=str(Path(__file__).parent),
+                          patterns=["*.rst"], teardown=teardown)
+        """
+        ),
         encoding="utf-8",
     )
     _ = (tmp_path / "example.rst").write_text(
-        data=""">>> 1 + 1
-3
->>> after_failure = 42
+        data=dedent(
+            text="""\
+            >>> 1 + 1
+            3
+            >>> after_failure = 42
 
-.. skip: next "reason"
+            .. skip: next "reason"
 
->>> raise RuntimeError("must be skipped")
-""",
+            >>> raise RuntimeError("must be skipped")
+        """
+        ),
         encoding="utf-8",
     )
     _ = _generate(project=tmp_path)

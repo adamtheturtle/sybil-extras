@@ -69,7 +69,7 @@ _AFTER_SKIP_NEXT = {
 }
 
 
-# Add @beartype once a CrossHair release fixes wrapped postconditions.
+# Add @beartype once CrossHair can check contracts on wrapped functions.
 # Verify that CrossHair catches a "next" marker interrupting an active range.
 # https://github.com/pschanely/CrossHair/issues/626
 def _after_skip_marker(
