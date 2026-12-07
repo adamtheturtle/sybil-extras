@@ -33,9 +33,8 @@ class DirectiveInNorgCommentLexer:
                 directive names.
             arguments: A str containing a regular expression pattern to match
                 directive arguments.
-            mapping: If provided, this is used to rename lexemes from the keys in
-                the mapping to their values. Only mapped lexemes will be returned
-                in any Region objects.
+            mapping: Rename lexemes from the mapping's keys to its
+                values. Return only mapped lexemes in Region objects.
         """
         # Pattern to match norg infirm tags with directives
         # Format: .directive: argument or .directive
