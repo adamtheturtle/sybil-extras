@@ -25,8 +25,9 @@ jobs:
           enable-cache: true
           cache-dependency-glob: '**/pyproject.toml'
       - name: Check contracts
-        run: uv run --group=dev --group=crosshair crosshair check --analysis_kind=PEP316
-          sybil_extras.languages._normalize_code
+        run: >-
+          uv run --group=dev --group=crosshair
+          crosshair check --analysis_kind=PEP316 src/sybil_extras/
 
   build:
     strategy:
