@@ -127,7 +127,7 @@ class ThreadSafeSkipper(Skipper):
     decisions are routed through this class's plan-based logic.
     """
 
-    def __init__(self, directive: str) -> None:
+    def __init__(self, *, directive: str) -> None:
         """
         Args:
             directive: The directive name (e.g. ``"skip"``).
@@ -138,7 +138,7 @@ class ThreadSafeSkipper(Skipper):
         )
         self._lock = threading.RLock()
 
-    def _plan_for(self, document: Document) -> _DocumentPlan:
+    def _plan_for(self, *, document: Document) -> _DocumentPlan:
         """Return the plan for ``document``, building it under lock."""
         with self._lock:
             plan = self._plans.get(key=document)
@@ -173,7 +173,7 @@ class ThreadSafeSkipper(Skipper):
             return ValueError("Cannot have condition on 'skip: end'")
         return None
 
-    def _build_plan(self, document: Document) -> _DocumentPlan:
+    def _build_plan(self, *, document: Document) -> _DocumentPlan:
         """Walk ``document.regions`` and resolve each region's skip
         state.
         """
