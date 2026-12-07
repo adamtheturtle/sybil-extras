@@ -1,6 +1,7 @@
 """Tests for the markdown_it lexers."""
 
 from pathlib import Path
+from textwrap import dedent
 
 from sybil import Sybil
 from sybil.evaluators.python import PythonEvaluator
@@ -35,13 +36,15 @@ def test_directive_in_indented_section(tmp_path: Path) -> None:
     allowing directives to be found in indented sections.
     """
     # 4-space indented skip directive followed by a code block
-    content = """\
-    <!--- custom-skip: next -->
+    content = dedent(
+        text="""\
+            <!--- custom-skip: next -->
 
-```python
-x = 1
-```
-"""
+        ```python
+        x = 1
+        ```
+    """
+    )
     test_file = tmp_path / "test.md"
     _ = test_file.write_text(data=content, encoding="utf-8")
 
