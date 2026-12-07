@@ -11,7 +11,7 @@ from sybil.sybil import SybilCollection
 
 
 @beartype
-def load_configuration(*, reference: str) -> tuple[Sybil, ...]:
+def load_configuration(*, reference: str) -> tuple[Sybil, ...]:  # noqa: NTR001
     """Load a module-level Sybil configuration."""
     parts = reference.split(sep=":", maxsplit=1)
     if len(parts) != len(("module", "attribute")) or not all(parts):
