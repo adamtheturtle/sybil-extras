@@ -824,14 +824,16 @@ def test_deleted_temp_file_does_not_erase_code(tmp_path: Path) -> None:
 def _interrupted_write(
     self: Path,
     data: str,
-    encoding: str | None = None,
-    errors: str | None = None,
-    newline: str | None = None,
+    encoding: str | None = None,  # noqa: NOD001 - Path.write_text signature
+    errors: str | None = None,  # noqa: NOD001 - Path.write_text signature
+    newline: str | None = None,  # noqa: NOD001 - Path.write_text signature
 ) -> int:
     """Interrupt after the temporary file has been created."""
     del newline
     _ = self.write_bytes(
-        data=data.encode(encoding or "utf-8", errors or "strict")
+        data=data.encode(
+            encoding=encoding or "utf-8", errors=errors or "strict"
+        )
     )
     raise KeyboardInterrupt
 
@@ -854,9 +856,11 @@ def test_interrupted_temp_file_write(*, rst_file: Path) -> None:
     def temporary_path(*, example: Example) -> Path:
         """Return a path that interrupts the evaluator's write."""
         path = make_temp_file_path(example=example)
-        if isinstance(path, WindowsPath):
-            return InterruptingWindowsPath(path)
-        return InterruptingPosixPath(path)
+        path_classes: dict[type[Path], type[Path]] = {
+            WindowsPath: InterruptingWindowsPath,
+            PosixPath: InterruptingPosixPath,
+        }
+        return path_classes[type(path)](path)
 
     evaluator = ShellCommandEvaluator(
         args=[sys.executable],
