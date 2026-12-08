@@ -17,7 +17,8 @@ class ThreadSafeSkipParser:
     """A thread-safe custom directive skip parser for MDX."""
 
     def __init__(self, *, directive: str) -> None:
-        """
+        """Initialize the thread safe skip parser.
+
         Args:
             directive: The directive name to match inside HTML or JSX
                 comments.

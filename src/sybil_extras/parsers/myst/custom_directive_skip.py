@@ -18,7 +18,8 @@ class CustomDirectiveSkipParser:
     """A custom directive skip parser for MyST."""
 
     def __init__(self, *, directive: str) -> None:
-        """
+        """Initialize the custom directive skip parser.
+
         Args:
             directive: The name of the directive to use for skipping.
         """

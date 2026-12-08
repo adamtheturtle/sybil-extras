@@ -68,6 +68,7 @@ dev = [
     "no-tuple-returns==2026.12.7",
     "patch-linter==1.0.0",
     "prek==0.6.0",
+    "pydoclint==0.12.0",
     "pydocstringformatter==1.0.0",
     "pydocstyle==6.3",
     "pylint[spelling]==4.1.5",
@@ -296,6 +297,16 @@ SPELLING.spelling-private-dict-file = "spelling_private_dict.txt"
 # --spelling-private-dict-file option instead of raising a message.
 SPELLING.spelling-store-unknown-words = "no"
 
+[tool.pydoclint]
+allow-init-docstring = true
+arg-type-hints-in-docstring = false
+check-return-types = false
+check-style-mismatch = true
+check-yield-types = false
+include-stub-files = true
+skip-checking-raises = true
+style = "google"
+
 [tool.interrogate]
 fail-under = 100
 verbose = 2
@@ -351,6 +362,7 @@ ignore_names = [
     "autoclass_content",
     "autodoc_member_order",
     "copybutton_exclude",
+    "coverage_modules",
     "extensions",
     # pytest fixtures - we name fixtures like this for this purpose
     "fixture_*",

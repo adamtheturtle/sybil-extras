@@ -128,7 +128,8 @@ class ThreadSafeSkipper(Skipper):
     """
 
     def __init__(self, *, directive: str) -> None:
-        """
+        """Initialize the thread safe skipper.
+
         Args:
             directive: The directive name (e.g. ``"skip"``).
         """

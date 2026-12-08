@@ -38,11 +38,6 @@ class CodeBlockParser:
 
     This parser uses the myst-parser library, which extends
     markdown-it-py with MyST-specific syntax support.
-
-    Args:
-        language: The language that this parser should look for.
-        evaluator: The evaluator to use for evaluating code blocks in the
-            specified language.
     """
 
     def __init__(
@@ -51,7 +46,13 @@ class CodeBlockParser:
         language: str | None = None,
         evaluator: Evaluator | None = None,
     ) -> None:
-        """Initialize the parser."""
+        """Initialize the parser.
+
+        Args:
+            language: The language that this parser should look for.
+            evaluator: The evaluator to use for evaluating code blocks in the
+                specified language.
+        """
         self._language = language
         self._evaluator = evaluator
 

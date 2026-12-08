@@ -93,16 +93,16 @@ class _Grouper:
         directive: str,
         pad_groups: bool,
     ) -> None:
-        """
+        """Initialize the grouper.
+
         Args:
             evaluator: The evaluator to use for evaluating the combined
-        region.
+                region.
             directive: The name of the directive to use for grouping.
             pad_groups: Whether to pad groups with empty lines.
                 This is useful for error messages that reference line
-        numbers.
-                However, this is detrimental to commands that expect the
-        file
+                numbers.
+                However, this is detrimental to commands that expect the file
                 to not have a bunch of newlines in it, such as formatters.
         """
         self._group_state: WeakKeyDictionary[
@@ -323,17 +323,17 @@ class AbstractGroupedSourceParser:
         directive: str,
         pad_groups: bool,
     ) -> None:
-        """
+        """Initialize the abstract grouped source parser.
+
         Args:
             lexers: The lexers to use to find regions.
             evaluator: The evaluator to use for evaluating the combined
-        region.
+                region.
             directive: The name of the directive to use for grouping.
             pad_groups: Whether to pad groups with empty lines.
                 This is useful for error messages that reference line
-        numbers.
-                However, this is detrimental to commands that expect the
-        file
+                numbers.
+                However, this is detrimental to commands that expect the file
                 to not have a bunch of newlines in it, such as formatters.
         """
         self._lexers: LexerCollection = LexerCollection(lexers)

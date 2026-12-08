@@ -26,12 +26,6 @@ class DirectiveInHTMLCommentLexer:
     - ``arguments`` as a :class:`str`.
     - ``source`` as a :class:`~sybil.Lexeme` (empty for single-line
       directives, or the content for multi-line directive blocks).
-
-    Args:
-        directive: A string containing a regular expression pattern to
-            match directive names.
-        arguments: A string containing a regular expression pattern to
-            match directive arguments.
     """
 
     def __init__(
@@ -40,7 +34,14 @@ class DirectiveInHTMLCommentLexer:
         directive: str,
         arguments: str = ".*?",
     ) -> None:
-        """Initialize the lexer."""
+        """Initialize the lexer.
+
+        Args:
+            directive: A string containing a regular expression pattern to
+                match directive names.
+            arguments: A string containing a regular expression pattern to
+                match directive arguments.
+        """
         # Build a pattern to match the directive inside the HTML comment
         # The pattern matches:
         # - Optional leading whitespace (for indented comments)

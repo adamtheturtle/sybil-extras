@@ -49,18 +49,18 @@ class AbstractAttributeGroupedSourceParser:
         pad_groups: bool,
         ungrouped_evaluator: Evaluator,
     ) -> None:
-        """
+        """Initialize the abstract attribute grouped source parser.
+
         Args:
             code_block_parser: A code block parser instance that parses
                 attributes.
             evaluator: The evaluator to use for evaluating the combined
-        region.
+                region.
             attribute_name: The attribute name to use for grouping.
             pad_groups: Whether to pad groups with empty lines.
                 This is useful for error messages that reference line
-        numbers.
-                However, this is detrimental to commands that expect the
-        file
+                numbers.
+                However, this is detrimental to commands that expect the file
                 to not have a bunch of newlines in it, such as formatters.
             ungrouped_evaluator: The evaluator to use for code blocks that
                 don't have the grouping attribute.

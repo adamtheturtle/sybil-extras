@@ -23,7 +23,8 @@ class GroupedSourceParser(AbstractGroupedSourceParser):
         evaluator: Evaluator,
         pad_groups: bool,
     ) -> None:
-        """
+        """Initialize the grouped source parser.
+
         Args:
             directive: The directive used inside HTML or JSX comments.
             evaluator: Evaluator for the combined region.
