@@ -49,6 +49,14 @@ class _Decision:
 
 
 @dataclass(frozen=False, kw_only=True)
+class _SkipDecisionMemo:
+    """The decision shared by regions covered by one skip directive."""
+
+    lock: "threading.Lock"
+    decision: _Decision | None
+
+
+@dataclass(frozen=True, kw_only=True)
 class _SkipDirective:
     """Resolved metadata about a ``skip`` directive in a document."""
 
@@ -56,8 +64,7 @@ class _SkipDirective:
     action: str
     reason: str | None
     sequence_error: ValueError | None
-    decision: _Decision | None
-    decision_lock: "threading.Lock"
+    memo: _SkipDecisionMemo
 
 
 @dataclass(frozen=True)
@@ -193,16 +200,7 @@ class ThreadSafeSkipper(Skipper):
                 continue
 
             parsed = _parsed_skip_directive(region=region)
-            entry = _SkipDirective(
-                region=region,
-                action=parsed.action,
-                reason=parsed.reason,
-                sequence_error=None,
-                decision=None,
-                decision_lock=threading.Lock(),
-            )
-            plan.skip_directive_for_region[id(region)] = entry
-            entry.sequence_error = self._validate_skip_action(
+            sequence_error = self._validate_skip_action(
                 action=parsed.action,
                 reason=parsed.reason,
                 last_action=(
@@ -211,7 +209,15 @@ class ThreadSafeSkipper(Skipper):
                     else state.directive.action
                 ),
             )
-            if entry.sequence_error is not None:
+            entry = _SkipDirective(
+                region=region,
+                action=parsed.action,
+                reason=parsed.reason,
+                sequence_error=sequence_error,
+                memo=_SkipDecisionMemo(lock=threading.Lock(), decision=None),
+            )
+            plan.skip_directive_for_region[id(region)] = entry
+            if sequence_error is not None:
                 continue
 
             state = _state_after_directive(directive=entry)
@@ -224,13 +230,13 @@ class ThreadSafeSkipper(Skipper):
         """Evaluate ``directive``'s reason against
         ``document.namespace``.
         """
-        with directive.decision_lock:
-            if directive.decision is not None:
-                return directive.decision
+        with directive.memo.lock:
+            if directive.memo.decision is not None:
+                return directive.memo.decision
             decision = self._compute_decision(
                 directive=directive, document=document
             )
-            directive.decision = decision
+            directive.memo.decision = decision
             return decision
 
     @staticmethod
