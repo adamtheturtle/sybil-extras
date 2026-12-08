@@ -31,7 +31,7 @@ def test_directive_source_and_write_back(
     path = tmp_path / "example.md"
     _ = path.write_text(data=content, encoding="utf-8")
 
-    def modify(example: Example) -> None:
+    def modify(example: Example, /) -> None:
         """Replace the executable body while keeping its whitespace."""
         example.document.namespace["modified_content"] = source.replace(
             "print(1)", "print(2)"
@@ -76,7 +76,7 @@ def test_directive_options_without_body(
     assert parsed_lexeme(example=example).text == ""
 
 
-def test_language_with_extra_info(tmp_path: Path) -> None:
+def test_language_with_extra_info(*, tmp_path: Path) -> None:
     """Code blocks with extra info after the language are matched.
 
     For example, ```python title="example" should match language="python".
@@ -96,7 +96,7 @@ def test_language_with_extra_info(tmp_path: Path) -> None:
     assert parsed_lexeme(example=examples[0]).text == 'print("hello")\n'
 
 
-def test_unclosed_fence_no_trailing_newline(tmp_path: Path) -> None:
+def test_unclosed_fence_no_trailing_newline(*, tmp_path: Path) -> None:
     """Documents with unclosed fenced code blocks and no trailing newline
     should not cause an IndexError.
 
@@ -115,7 +115,7 @@ def test_unclosed_fence_no_trailing_newline(tmp_path: Path) -> None:
     assert len(examples) == 1
 
 
-def test_code_block_with_empty_info_string(tmp_path: Path) -> None:
+def test_code_block_with_empty_info_string(*, tmp_path: Path) -> None:
     """Code blocks with no language specified are matched when
     language=None.
 
@@ -135,7 +135,7 @@ def test_code_block_with_empty_info_string(tmp_path: Path) -> None:
     assert examples[0].region.lexemes["language"] == ""
 
 
-def test_language_filter_skips_non_matching(tmp_path: Path) -> None:
+def test_language_filter_skips_non_matching(*, tmp_path: Path) -> None:
     """Code blocks with a different language are skipped.
 
     When a specific language is requested, code blocks with a different
@@ -153,7 +153,7 @@ def test_language_filter_skips_non_matching(tmp_path: Path) -> None:
     assert len(examples) == 0
 
 
-def test_code_block_inside_blockquote(tmp_path: Path) -> None:
+def test_code_block_inside_blockquote(*, tmp_path: Path) -> None:
     """Code blocks inside blockquotes are recognized and parsed.
 
     The myst-parser correctly parses fenced code blocks inside
@@ -185,7 +185,7 @@ def test_code_block_inside_blockquote(tmp_path: Path) -> None:
     assert examples[0].region.lexemes["language"] == "python"
 
 
-def test_invisible_code_block_html_comment(tmp_path: Path) -> None:
+def test_invisible_code_block_html_comment(*, tmp_path: Path) -> None:
     """``invisible-code-block`` HTML comments are matched like fences.
 
     Matches the behavior of
@@ -207,7 +207,7 @@ def test_invisible_code_block_html_comment(tmp_path: Path) -> None:
     assert [e.region.lexemes["language"] for e in examples] == ["text", "text"]
 
 
-def test_invisible_code_block_language_filter(tmp_path: Path) -> None:
+def test_invisible_code_block_language_filter(*, tmp_path: Path) -> None:
     """``invisible-code-block`` honors the ``language`` filter."""
     content = (
         "<!-- invisible-code-block python\n"
@@ -229,7 +229,7 @@ def test_invisible_code_block_language_filter(tmp_path: Path) -> None:
     assert [parsed_lexeme(example=e).text for e in examples] == ["x = 1\n"]
 
 
-def test_invisible_code_block_unclosed_comment(tmp_path: Path) -> None:
+def test_invisible_code_block_unclosed_comment(*, tmp_path: Path) -> None:
     """An invisible-code-block HTML comment with no closing ``-->`` is
     ignored.
     """
@@ -245,7 +245,7 @@ def test_invisible_code_block_unclosed_comment(tmp_path: Path) -> None:
     assert not bool(examples)
 
 
-def test_invisible_code_block_no_trailing_newline(tmp_path: Path) -> None:
+def test_invisible_code_block_no_trailing_newline(*, tmp_path: Path) -> None:
     """An invisible-code-block HTML comment without a trailing newline is
     still matched.
     """
@@ -261,7 +261,7 @@ def test_invisible_code_block_no_trailing_newline(tmp_path: Path) -> None:
     assert [parsed_lexeme(example=e).text for e in examples] == ["2\n"]
 
 
-def test_evaluator_not_none_when_omitted(tmp_path: Path) -> None:
+def test_evaluator_not_none_when_omitted(*, tmp_path: Path) -> None:
     """When no evaluator is provided, the region still has an evaluator.
 
     Sybil's Example.evaluate() does nothing when region.evaluator is
@@ -286,7 +286,7 @@ def test_evaluator_not_none_when_omitted(tmp_path: Path) -> None:
         examples[0].evaluate()
 
 
-def test_percent_comment_does_not_break_parsing(tmp_path: Path) -> None:
+def test_percent_comment_does_not_break_parsing(*, tmp_path: Path) -> None:
     """Percent-style comments are handled by myst-parser.
 
     The myst-parser understands percent comments natively, so they

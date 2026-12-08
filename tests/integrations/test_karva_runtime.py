@@ -14,12 +14,12 @@ def test_namespace_and_lifecycle(*, tmp_path: Path) -> None:
     """Run document callbacks once with the shared, updated namespace."""
     events: list[str] = []
 
-    def setup(namespace: dict[str, object]) -> None:
+    def setup(namespace: dict[str, object], /) -> None:
         """Seed this document's namespace."""
         namespace["value"] = "from setup"
         events.append("setup")
 
-    def teardown(namespace: dict[str, object]) -> None:
+    def teardown(namespace: dict[str, object], /) -> None:
         """Observe the example's final state."""
         assert namespace["value"] == "from fixture"
         events.append("teardown")
@@ -43,7 +43,7 @@ def test_cleanup_after_failure(*, tmp_path: Path) -> None:
     """Run cleanup when example evaluation raises."""
     events: list[str] = []
 
-    def teardown(namespace: dict[str, object]) -> None:
+    def teardown(namespace: dict[str, object], /) -> None:
         """Record cleanup."""
         del namespace
         events.append("teardown")
@@ -69,14 +69,14 @@ def test_cleanup_after_failure(*, tmp_path: Path) -> None:
     assert events == ["teardown"]
 
 
-def _fail(example: Example) -> None:
+def _fail(example: Example, /) -> None:
     """Raise a real evaluator error."""
     del example
     message = "example failed"
     raise ValueError(message)
 
 
-def _skip(example: Example) -> None:
+def _skip(example: Example, /) -> None:
     """Raise the exception used by Sybil's skip evaluators."""
     del example
     message = "skipped example"

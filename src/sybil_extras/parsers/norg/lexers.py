@@ -47,7 +47,7 @@ class DirectiveInNorgCommentLexer:
         )
         self.mapping: dict[str, str] | None = mapping
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield regions for norg infirm tag directives."""
         for match in self.pattern.finditer(string=document.text):
             lexemes = match.groupdict()

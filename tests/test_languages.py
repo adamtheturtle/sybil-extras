@@ -112,7 +112,7 @@ def test_skip_parser(
         pytest.param(NORG, id="norg-empty"),
     ),
 )
-def test_code_block_empty(language: MarkupLanguage) -> None:
+def test_code_block_empty(*, language: MarkupLanguage) -> None:
     """Code block builders handle empty content."""
     block = language.code_block_builder(code="", language="python")
     assert bool(block)
@@ -218,7 +218,7 @@ def test_language_names() -> None:
     assert NORG.name == "Norg"
 
 
-def test_mdx_code_block_attributes(tmp_path: Path) -> None:
+def test_mdx_code_block_attributes(*, tmp_path: Path) -> None:
     """MDX code block parsers expose attributes from the info line."""
     mdx_content = (
         '```python title="example.py" group="setup"\nvalue = 7\n```\n'
@@ -253,7 +253,7 @@ def test_mdx_info_line_at_eof_without_newline() -> None:
     """
     parser = MDX.code_block_parser_cls(language="python", evaluator=None)
     document = Document(text="```python", path="doc.mdx")
-    regions = list(parser(document=document))
+    regions = list(parser(document))
 
     assert len(regions) == 1
     assert parsed_value(example=regions[0]) == ""
@@ -266,7 +266,7 @@ def test_mdx_info_line_with_attributes_at_eof_without_newline() -> None:
     """
     parser = MDX.code_block_parser_cls(language="python", evaluator=None)
     document = Document(text='```python title="example.py"', path="doc.mdx")
-    regions = list(parser(document=document))
+    regions = list(parser(document))
 
     assert len(regions) == 1
     assert parsed_value(example=regions[0]) == ""

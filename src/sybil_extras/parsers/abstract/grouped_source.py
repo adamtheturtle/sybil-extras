@@ -214,7 +214,7 @@ class _Grouper:
                 del self._group_state[document]
                 document.pop_evaluator(evaluator=self)
 
-    def _evaluate_grouper_example(self, example: Example) -> None:
+    def _evaluate_grouper_example(self, *, example: Example) -> None:
         """Evaluate a grouper marker."""
         marker = _group_marker(example=example)
         state = self._get_group_state(
@@ -259,7 +259,7 @@ class _Grouper:
                     group_id=marker.group_id,
                 )
 
-    def _evaluate_other_example(self, example: Example) -> None:
+    def _evaluate_other_example(self, *, example: Example) -> None:
         """Evaluate an example that is not a group example.
 
         Determine group membership based on position.
@@ -284,7 +284,11 @@ class _Grouper:
 
         raise NotEvaluated
 
-    def __call__(self, /, example: Example) -> None:
+    def __call__(
+        self,
+        example: Example,
+        /,
+    ) -> None:
         """Call the evaluator."""
         # We use ``id`` equivalence rather than ``is`` to avoid a
         # ``pyright`` error:
@@ -340,7 +344,7 @@ class AbstractGroupedSourceParser:
         )
         self._directive = directive
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """
         Yield regions to evaluate, grouped by start and end
         comments.

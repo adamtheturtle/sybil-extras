@@ -12,7 +12,7 @@ from sybil_extras.parsers.markdown_it.custom_directive_skip import (
 )
 
 
-def test_directive_at_eof_without_trailing_newline(tmp_path: Path) -> None:
+def test_directive_at_eof_without_trailing_newline(*, tmp_path: Path) -> None:
     """Directive at end of file without trailing newline is recognized."""
     # No trailing newline after the directive
     content = "<!--- custom-skip: next -->"
@@ -27,7 +27,7 @@ def test_directive_at_eof_without_trailing_newline(tmp_path: Path) -> None:
     assert len(examples) == 1
 
 
-def test_directive_in_indented_section(tmp_path: Path) -> None:
+def test_directive_in_indented_section(*, tmp_path: Path) -> None:
     """HTML comment directives indented by 4+ spaces should be recognized.
 
     By default, MarkdownIt treats 4-space indented content as a

@@ -100,7 +100,7 @@ def fixture_rst_file(*, tmp_path: Path) -> Path:
     return test_document
 
 
-def test_shell_evaluator_cannot_pad_doctest_payload(tmp_path: Path) -> None:
+def test_shell_evaluator_cannot_pad_doctest_payload(*, tmp_path: Path) -> None:
     """Shell padding requires line offsets from the parser."""
     source_file = tmp_path / "example.rst"
     source = textwrap.dedent(
@@ -790,7 +790,7 @@ def test_non_utf8_output(
     assert output == expected_output
 
 
-def test_deleted_temp_file_does_not_erase_code(tmp_path: Path) -> None:
+def test_deleted_temp_file_does_not_erase_code(*, tmp_path: Path) -> None:
     """A deleted formatter result raises and leaves the source
     unchanged.
     """
@@ -1181,7 +1181,7 @@ def test_custom_on_modify_no_modification(
     modification.
     """
 
-    def on_modify(example: Example, modified_example_content: str) -> None:
+    def on_modify(*, example: Example, modified_example_content: str) -> None:
         """Raise an error if this function is called."""
         del example
         del modified_example_content
@@ -1225,7 +1225,7 @@ def test_custom_on_modify_with_modification(
     modification.
     """
 
-    def on_modify(example: Example, modified_example_content: str) -> None:
+    def on_modify(*, example: Example, modified_example_content: str) -> None:
         """Check that the given content is as expected."""
         assert modified_example_content == "foobar"
         assert example.path == str(object=rst_file)
@@ -1249,7 +1249,7 @@ def test_custom_on_modify_with_modification(
     example.evaluate()
 
 
-def test_custom_on_modify_receives_unpadded_content(tmp_path: Path) -> None:
+def test_custom_on_modify_receives_unpadded_content(*, tmp_path: Path) -> None:
     """The modification callback does not receive line-number padding."""
     source_file = tmp_path / "example.md"
     _ = source_file.write_text(
@@ -1271,7 +1271,7 @@ def test_custom_on_modify_receives_unpadded_content(tmp_path: Path) -> None:
     )
     modified_contents: list[str] = []
 
-    def on_modify(example: Example, modified_example_content: str) -> None:
+    def on_modify(*, example: Example, modified_example_content: str) -> None:
         """Capture the modified example content."""
         del example
         modified_contents.append(modified_example_content)

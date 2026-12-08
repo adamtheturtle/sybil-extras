@@ -27,7 +27,7 @@ class _Attributes(Protocol):
 
 
 @beartype
-def _first_example_start_offset(examples: list[Example]) -> int:
+def _first_example_start_offset(examples: list[Example], /) -> int:
     """Get the character offset where this group first appears."""
     return examples[0].region.start
 
@@ -71,7 +71,7 @@ class AbstractAttributeGroupedSourceParser:
         self._pad_groups = pad_groups
         self._ungrouped_evaluator = ungrouped_evaluator
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Parse the document and yield grouped regions.
 
         This works in two phases:

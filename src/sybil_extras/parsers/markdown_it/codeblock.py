@@ -56,7 +56,7 @@ class CodeBlockParser:
         self._language = language
         self._evaluator = evaluator
 
-    def evaluate(self, example: Example) -> None:
+    def evaluate(self, example: Example, /) -> None:
         """Evaluate method used when no evaluator is provided.
 
         This matches the behavior of Sybil's AbstractCodeBlockParser.
@@ -64,7 +64,7 @@ class CodeBlockParser:
         """
         raise NotImplementedError
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Parse the document and yield regions for each fenced code block."""
         md = MarkdownIt()
         # Disable the indented code block rule so that fenced code blocks

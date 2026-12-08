@@ -65,7 +65,7 @@ class _SphinxJinja2Parser(Protocol):
         """Construct a sphinx-jinja2 parser."""
         ...
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Call the sphinx-jinja2 parser."""
         ...
 
@@ -74,11 +74,11 @@ class _SphinxJinja2Parser(Protocol):
 class _SkipParser(Protocol):
     """A parser for skipping custom directives."""
 
-    def __init__(self, directive: str) -> None:
+    def __init__(self, *, directive: str) -> None:
         """Construct a skip parser."""
         ...
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Call the skip parser."""
         ...
 
@@ -111,7 +111,7 @@ class _GroupedSourceParser(Protocol):
         """Construct a grouped code block parser."""
         ...
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Call the grouped code block parser."""
         ...
 
@@ -129,7 +129,7 @@ class _GroupAllParser(Protocol):
         """Construct a parser that groups every code block."""
         ...
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Call the group-all parser."""
         ...
 
@@ -138,7 +138,7 @@ class _GroupAllParser(Protocol):
 class CodeBlockBuilder(Protocol):
     """A callable that renders code blocks for a markup language."""
 
-    def __call__(self, code: str, language: str) -> str:
+    def __call__(self, *, code: str, language: str) -> str:
         """Render ``code`` for ``language``."""
         ...
 
@@ -147,7 +147,7 @@ class CodeBlockBuilder(Protocol):
 class DirectiveBuilder(Protocol):
     """A callable that renders directives for a markup language."""
 
-    def __call__(self, directive: str, argument: str | None) -> str:
+    def __call__(self, *, directive: str, argument: str | None) -> str:
         """Render ``directive`` with the optional ``argument``."""
         ...
 
@@ -156,13 +156,13 @@ class DirectiveBuilder(Protocol):
 class JinjaBlockBuilder(Protocol):
     """A callable that renders Jinja blocks for a markup language."""
 
-    def __call__(self, body: str) -> str:
+    def __call__(self, *, body: str) -> str:
         """Render a Jinja block containing ``body``."""
         ...
 
 
 @beartype
-def _normalize_code(content: str) -> str:
+def _normalize_code(*, content: str) -> str:
     r"""Normalize code provided in tests into a block-friendly form.
 
     post[]:
@@ -178,14 +178,14 @@ def _normalize_code(content: str) -> str:
 
 
 @beartype
-def _markdown_code_block(code: str, language: str) -> str:
+def _markdown_code_block(*, code: str, language: str) -> str:
     """Build a Markdown/MyST code block."""
     normalized = _normalize_code(content=code)
     return f"```{language}\n{normalized}```"
 
 
 @beartype
-def _rst_code_block(code: str, language: str) -> str:
+def _rst_code_block(*, code: str, language: str) -> str:
     """Build a reStructuredText code block."""
     normalized = _normalize_code(content=code)
     indented = (
@@ -197,30 +197,21 @@ def _rst_code_block(code: str, language: str) -> str:
 
 
 @beartype
-def _html_comment_directive(
-    directive: str,
-    argument: str | None,
-) -> str:
+def _html_comment_directive(*, directive: str, argument: str | None) -> str:
     """Render a directive embedded in an HTML comment."""
     suffix = f": {argument}" if argument is not None else ""
     return f"<!--- {directive}{suffix} -->"
 
 
 @beartype
-def _percent_comment_directive(
-    directive: str,
-    argument: str | None,
-) -> str:
+def _percent_comment_directive(*, directive: str, argument: str | None) -> str:
     """Render a directive embedded in a percent-style comment."""
     suffix = f": {argument}" if argument is not None else ""
     return f"% {directive}{suffix}"
 
 
 @beartype
-def _rst_directive(
-    directive: str,
-    argument: str | None,
-) -> str:
+def _rst_directive(*, directive: str, argument: str | None) -> str:
     """Render a directive for reStructuredText documents."""
     if argument is None:
         return f".. {directive}:"
@@ -228,27 +219,21 @@ def _rst_directive(
 
 
 @beartype
-def _jsx_comment_directive(
-    directive: str,
-    argument: str | None,
-) -> str:
+def _jsx_comment_directive(*, directive: str, argument: str | None) -> str:
     """Render a directive embedded in a JSX comment."""
     suffix = f": {argument}" if argument is not None else ""
     return f"{{/* {directive}{suffix} */}}"
 
 
 @beartype
-def _djot_directive(
-    directive: str,
-    argument: str | None,
-) -> str:
+def _djot_directive(*, directive: str, argument: str | None) -> str:
     """Render a directive embedded in a djot comment."""
     suffix = f": {argument}" if argument is not None else ""
     return f"{{% {directive}{suffix} %}}"
 
 
 @beartype
-def _norg_code_block(code: str, language: str) -> str:
+def _norg_code_block(*, code: str, language: str) -> str:
     """Build a Norg verbatim ranged tag code block."""
     normalized = _normalize_code(content=code)
     lang_param = f" {language}" if bool(language) else ""
@@ -256,24 +241,21 @@ def _norg_code_block(code: str, language: str) -> str:
 
 
 @beartype
-def _norg_directive(
-    directive: str,
-    argument: str | None,
-) -> str:
+def _norg_directive(*, directive: str, argument: str | None) -> str:
     """Render a directive embedded in a norg infirm tag."""
     suffix = f": {argument}" if argument is not None else ""
     return f".{directive}{suffix}"
 
 
 @beartype
-def _myst_jinja_block(body: str) -> str:
+def _myst_jinja_block(*, body: str) -> str:
     """Render a sphinx-jinja block for MyST."""
     normalized = _normalize_code(content=body)
     return f"```{{jinja}}\n{normalized}```"
 
 
 @beartype
-def _rst_jinja_block(body: str) -> str:
+def _rst_jinja_block(*, body: str) -> str:
     """Render a sphinx-jinja block for reStructuredText."""
     normalized = _normalize_code(content=body)
     indented = (
@@ -297,7 +279,7 @@ class _CodeBlockParser(Protocol):
         """Construct a code block parser."""
         ...
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Call the code block parser."""
         ...
 

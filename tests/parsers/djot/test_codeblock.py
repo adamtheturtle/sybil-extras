@@ -11,11 +11,11 @@ from sybil_extras.parsers.djot.codeblock import DjotRawFencedCodeBlockLexer
 from tests._typing import source_lexeme
 
 
-def _parse(text: str) -> list[Region]:
+def _parse(*, text: str) -> list[Region]:
     """Parse the supplied Djot text for Python code blocks."""
     parser = DJOT.code_block_parser_cls(language="python", evaluator=None)
     document = Document(text=text, path="doc.djot")
-    return list(parser(document=document))
+    return list(parser(document))
 
 
 def test_fenced_code_block_outside_blockquote() -> None:
@@ -189,7 +189,7 @@ def test_raw_lexer_without_mapping() -> None:
         mapping=None,
     )
     document = Document(text="```python\nx = 1\n```", path="test.djot")
-    regions = list(lexer(document=document))
+    regions = list(lexer(document))
 
     assert len(regions) == 1
     assert source_lexeme(region=regions[0]).text == "x = 1\n"
@@ -239,7 +239,7 @@ def test_raw_lexer_skips_non_matching_and_continues() -> None:
         """,
     )
     document = Document(text=text, path="test.djot")
-    regions = list(lexer(document=document))
+    regions = list(lexer(document))
 
     # Only the python block should match
     assert len(regions) == 1

@@ -44,7 +44,7 @@ class _ConcurrencyTrackingNamespace(dict[str, object]):
                 self._active -= 1
 
 
-def test_concurrent_evaluation_retains_all_blocks(tmp_path: Path) -> None:
+def test_concurrent_evaluation_retains_all_blocks(*, tmp_path: Path) -> None:
     """Concurrent evaluations serialize namespace updates."""
     content = textwrap.dedent(
         text="""\
@@ -67,7 +67,7 @@ def test_concurrent_evaluation_retains_all_blocks(tmp_path: Path) -> None:
     examples = list(document.examples())
     start = threading.Barrier(parties=2)
 
-    def evaluate(example: Example) -> None:
+    def evaluate(example: Example, /) -> None:
         """Evaluate an example after both workers are ready."""
         _ = start.wait()
         example.evaluate()
@@ -84,6 +84,7 @@ def test_concurrent_evaluation_retains_all_blocks(tmp_path: Path) -> None:
 
 
 def test_document_code_conflicts_with_accumulated_blocks(
+    *,
     tmp_path: Path,
 ) -> None:
     """An earlier code block can claim the same namespace key."""
@@ -122,7 +123,7 @@ def test_document_code_conflicts_with_accumulated_blocks(
     assert document.namespace["blocks"] == value_from_setup
 
 
-def test_accumulates_blocks(tmp_path: Path) -> None:
+def test_accumulates_blocks(*, tmp_path: Path) -> None:
     """The evaluator accumulates parsed code blocks in the namespace."""
     content = textwrap.dedent(
         text="""\
@@ -153,7 +154,7 @@ def test_accumulates_blocks(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == ["x = 1\n", "y = 2\n", "z = 3"]
 
 
-def test_custom_namespace_key(tmp_path: Path) -> None:
+def test_custom_namespace_key(*, tmp_path: Path) -> None:
     """The evaluator can use a custom namespace key."""
     content = textwrap.dedent(
         text="""\
@@ -180,7 +181,7 @@ def test_custom_namespace_key(tmp_path: Path) -> None:
     assert document.namespace == {"custom_key": ["x = 1\n", "y = 2"]}
 
 
-def test_single_block(tmp_path: Path) -> None:
+def test_single_block(*, tmp_path: Path) -> None:
     """The evaluator handles a single code block."""
     content = textwrap.dedent(
         text="""\
@@ -203,7 +204,7 @@ def test_single_block(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == ["x = 1"]
 
 
-def test_preserves_content(tmp_path: Path) -> None:
+def test_preserves_content(*, tmp_path: Path) -> None:
     """The evaluator preserves the exact content of code blocks."""
     content = textwrap.dedent(
         text="""\

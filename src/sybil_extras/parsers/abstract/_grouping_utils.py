@@ -42,7 +42,7 @@ class CollectedExample:
 
 
 @beartype
-def region_start(example: Example | CollectedExample) -> int:
+def region_start(example: Example | CollectedExample, /) -> int:
     """Get the start position of an example's region.
 
     Args:
@@ -91,7 +91,7 @@ def _after_skip_marker(
 
 
 @beartype
-def count_expected_code_blocks(examples: Iterable[Example]) -> int:
+def count_expected_code_blocks(*, examples: Iterable[Example]) -> int:
     """Count the expected number of code blocks, accounting for skip
     markers.
 
@@ -134,7 +134,7 @@ def count_expected_code_blocks(examples: Iterable[Example]) -> int:
 
 
 @beartype
-def _get_text(example: Parsed[str]) -> str:
+def _get_text(*, example: Parsed[str]) -> str:
     """Get text from a parsed value, which may be a Lexeme or a string.
 
     Args:
@@ -151,8 +151,8 @@ def _get_text(example: Parsed[str]) -> str:
 
 @beartype
 def _combine_examples_text(
-    examples: Sequence[Example],
     *,
+    examples: Sequence[Example],
     pad_groups: bool,
 ) -> Lexeme:
     """Combine text from multiple examples.
@@ -199,7 +199,7 @@ def _combine_examples_text(
 
 
 @beartype
-def has_source(example: Example) -> bool:
+def has_source(*, example: Example) -> bool:
     """Check if an example has a source lexeme.
 
     Args:
@@ -213,8 +213,8 @@ def has_source(example: Example) -> bool:
 
 @beartype
 def create_combined_region(
-    examples: Sequence[Example],
     *,
+    examples: Sequence[Example],
     evaluator: Evaluator,
     pad_groups: bool,
 ) -> Region:

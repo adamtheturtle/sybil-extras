@@ -10,7 +10,7 @@ from myst_parser.parsers.directives import is_option_line
 from myst_parser.parsers.options import options_to_items
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ParsedDirective:
     """The options and source lines in a directive."""
 
@@ -20,7 +20,7 @@ class ParsedDirective:
 
 
 @beartype
-def parse_directive(content: str) -> ParsedDirective:
+def parse_directive(*, content: str) -> ParsedDirective:
     """Return options, exact body text and its offset in content lines."""
     lines = content.splitlines(keepends=True)
     body_offset = 0

@@ -54,7 +54,7 @@ class NorgVerbatimRangedTagLexer:
         )
         self._mapping = mapping
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield regions for Norg verbatim ranged tags."""
         index = 0
         while (
@@ -144,6 +144,6 @@ class CodeBlockParser:
             evaluator=evaluator,
         )
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield regions for Norg code blocks."""
         return self._parser(document=document)
