@@ -48,7 +48,7 @@ class _Decision:
     skip_reason: str
 
 
-@dataclass(kw_only=True)
+@dataclass(frozen=False, kw_only=True)
 class _SkipDirective:
     """Resolved metadata about a ``skip`` directive in a document."""
 
@@ -92,7 +92,7 @@ def _state_after_directive(*, directive: _SkipDirective) -> _SkipState:
 
 
 @beartype
-@dataclass
+@dataclass(frozen=False)
 class _DocumentPlan:
     """Per-document skip plan built from regions in source order."""
 
