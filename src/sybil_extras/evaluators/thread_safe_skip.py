@@ -92,7 +92,7 @@ def _state_after_directive(*, directive: _SkipDirective) -> _SkipState:
 
 
 @beartype
-@dataclass(frozen=False)
+@dataclass(frozen=True)
 class _DocumentPlan:
     """Per-document skip plan built from regions in source order."""
 
