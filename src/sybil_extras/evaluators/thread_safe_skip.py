@@ -48,14 +48,6 @@ class _Decision:
     skip_reason: str
 
 
-@dataclass(frozen=False, kw_only=True)
-class _SkipDecisionMemo:
-    """The decision shared by regions covered by one skip directive."""
-
-    lock: "threading.Lock"
-    decision: _Decision | None
-
-
 @dataclass(frozen=True, kw_only=True)
 class _SkipDirective:
     """Resolved metadata about a ``skip`` directive in a document."""
@@ -64,7 +56,7 @@ class _SkipDirective:
     action: str
     reason: str | None
     sequence_error: ValueError | None
-    memo: _SkipDecisionMemo
+    decision_lock: "threading.Lock"
 
 
 @dataclass(frozen=True)
@@ -105,6 +97,7 @@ class _DocumentPlan:
 
     directive_for_region: dict[int, _SkipDirective]
     skip_directive_for_region: dict[int, _SkipDirective]
+    decisions: dict[int, _Decision]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -188,6 +181,7 @@ class ThreadSafeSkipper(Skipper):
         plan = _DocumentPlan(
             directive_for_region={},
             skip_directive_for_region={},
+            decisions={},
         )
         state: _SkipState = _Include()
 
@@ -214,7 +208,7 @@ class ThreadSafeSkipper(Skipper):
                 action=parsed.action,
                 reason=parsed.reason,
                 sequence_error=sequence_error,
-                memo=_SkipDecisionMemo(lock=threading.Lock(), decision=None),
+                decision_lock=threading.Lock(),
             )
             plan.skip_directive_for_region[id(region)] = entry
             if sequence_error is not None:
@@ -225,18 +219,24 @@ class ThreadSafeSkipper(Skipper):
         return plan
 
     def _resolve_decision(
-        self, *, directive: _SkipDirective, document: Document
+        self,
+        *,
+        plan: _DocumentPlan,
+        directive: _SkipDirective,
+        document: Document,
     ) -> _Decision:
         """Evaluate ``directive``'s reason against
         ``document.namespace``.
         """
-        with directive.memo.lock:
-            if directive.memo.decision is not None:
-                return directive.memo.decision
+        key = id(directive.region)
+        with directive.decision_lock:
+            cached = plan.decisions.get(key)
+            if cached is not None:
+                return cached
             decision = self._compute_decision(
                 directive=directive, document=document
             )
-            directive.memo.decision = decision
+            plan.decisions[key] = decision
             return decision
 
     @staticmethod
@@ -282,7 +282,7 @@ class ThreadSafeSkipper(Skipper):
         if directive is None:
             raise NotEvaluated
         decision = self._resolve_decision(
-            directive=directive, document=example.document
+            plan=plan, directive=directive, document=example.document
         )
         if decision.kind == "fall_through":
             raise NotEvaluated
