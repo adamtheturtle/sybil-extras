@@ -527,3 +527,10 @@ modules = [
     "sybil_extras.parsers.norg",
     "sybil_extras.parsers.rest",
 ]
+
+[tool.fixit]
+disable = [ "fixit.rules" ]
+enable = [
+    "fixit.rules:NoNamedTuple",
+    "fixit.rules.extra:ExplicitFrozenDataclass",
+]

@@ -31,7 +31,7 @@ CONTENT_SEPARATOR_LEXEME = "content_separator"
 
 
 @beartype
-@dataclass
+@dataclass(frozen=False)
 class _CapturedValue:
     """A namespace value isolated to one evaluator call."""
 
