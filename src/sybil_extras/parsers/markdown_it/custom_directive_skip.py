@@ -23,7 +23,7 @@ class CustomDirectiveSkipParser:
     containing skip directives.
     """
 
-    def __init__(self, directive: str) -> None:
+    def __init__(self, *, directive: str) -> None:
         """
         Args:
             directive: The name of the directive to use for skipping.
@@ -35,7 +35,7 @@ class CustomDirectiveSkipParser:
         self._abstract_skip_parser.skipper = Skipper(directive=directive)
         self._abstract_skip_parser.directive = directive
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield skip regions."""
         return self._abstract_skip_parser(document=document)
 

@@ -8,11 +8,11 @@ from sybil_extras.evaluators._example_source import parsed_value
 from sybil_extras.languages import NORG
 
 
-def _parse(text: str) -> list[Region]:
+def _parse(*, text: str) -> list[Region]:
     """Parse the supplied Norg text for Python code blocks."""
     parser = NORG.code_block_parser_cls(language="python", evaluator=None)
     document = Document(text=text, path="doc.norg")
-    return list(parser(document=document))
+    return list(parser(document))
 
 
 def test_verbatim_ranged_tag_basic() -> None:

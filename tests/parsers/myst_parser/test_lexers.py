@@ -13,6 +13,7 @@ from sybil_extras.parsers.myst_parser.custom_directive_skip import (
 
 
 def test_html_directive_at_eof_without_trailing_newline(
+    *,
     tmp_path: Path,
 ) -> None:
     """HTML comment directive at end of file without trailing newline
@@ -30,7 +31,7 @@ def test_html_directive_at_eof_without_trailing_newline(
     assert len(examples) == 1
 
 
-def test_html_directive_in_indented_section(tmp_path: Path) -> None:
+def test_html_directive_in_indented_section(*, tmp_path: Path) -> None:
     """HTML comment directives indented by 4+ spaces should be
     recognized.
 
@@ -65,7 +66,7 @@ def test_html_directive_in_indented_section(tmp_path: Path) -> None:
     assert document.namespace == {}
 
 
-def test_percent_comment_directive(tmp_path: Path) -> None:
+def test_percent_comment_directive(*, tmp_path: Path) -> None:
     """Percent-style comment directives are recognized.
 
     MyST supports percent-style comments (% comment) as an alternative
@@ -97,7 +98,7 @@ def test_percent_comment_directive(tmp_path: Path) -> None:
     assert document.namespace == {}
 
 
-def test_percent_comment_directive_at_eof(tmp_path: Path) -> None:
+def test_percent_comment_directive_at_eof(*, tmp_path: Path) -> None:
     """Percent-style comment directive at end of file is recognized."""
     content = "% custom-skip: next"
     test_file = tmp_path / "test.md"

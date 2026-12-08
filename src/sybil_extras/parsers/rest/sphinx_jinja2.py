@@ -35,7 +35,7 @@ class SphinxJinja2Parser:
         self._lexers: LexerCollection = LexerCollection(lexers)
         self._evaluator = evaluator
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Parse the document for sphinx-jinja2 blocks."""
         for region in self._lexers(document=document):
             region.parsed = region.lexemes["source"]

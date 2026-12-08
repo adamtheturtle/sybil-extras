@@ -28,7 +28,7 @@ class _RecordingEvaluator:
         self.evaluated: list[int] = []
         self._lock = threading.Lock()
 
-    def __call__(self, example: Example) -> None:
+    def __call__(self, example: Example, /) -> None:
         """Record that ``example`` was evaluated."""
         with self._lock:
             self.evaluated.append(example.region.start)
@@ -258,7 +258,7 @@ def test_concurrent_evaluation_deterministic(
             examples
         )
 
-        def evaluate(ex: Example) -> None:
+        def evaluate(ex: Example, /) -> None:
             """Evaluate ``ex``."""
             ex.evaluate()
 
@@ -304,7 +304,7 @@ def test_concurrent_skip_next(
         examples: list[Example] = list(document.examples())
         first_code, _skip_next, skipped_code, third_code = examples
 
-        def evaluate(ex: Example) -> None:
+        def evaluate(ex: Example, /) -> None:
             """Evaluate ``ex``."""
             ex.evaluate()
 

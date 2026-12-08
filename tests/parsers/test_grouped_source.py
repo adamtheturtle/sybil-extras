@@ -755,7 +755,7 @@ def test_thread_safety(
 
     examples: list[Example] = list(document.examples())
 
-    def evaluate(ex: Example) -> None:
+    def evaluate(ex: Example, /) -> None:
         """Evaluate the example."""
         ex.evaluate()
 
@@ -824,7 +824,7 @@ def test_multiple_groups_concurrent_evaluation(
     start1.evaluate()
     start2.evaluate()
 
-    def evaluate(ex: Example) -> None:
+    def evaluate(ex: Example, /) -> None:
         """Evaluate an example."""
         ex.evaluate()
 
@@ -1065,7 +1065,7 @@ def test_end_marker_waits_for_code_blocks(
     # Without the fix, the end marker could complete before code blocks
     # are collected, resulting in an empty or partial group.
     # With the fix, the end marker waits for all code blocks.
-    def evaluate(ex: Example) -> None:
+    def evaluate(ex: Example, /) -> None:
         """Evaluate the example."""
         ex.evaluate()
 

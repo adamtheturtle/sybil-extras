@@ -19,7 +19,9 @@ FENCE: Pattern[str] = re.compile(
 
 
 @beartype
-def _match_closes_existing(current: Match[str], existing: Match[str]) -> bool:
+def _match_closes_existing(
+    *, current: Match[str], existing: Match[str]
+) -> bool:
     """Determine whether the current fence closes the existing block."""
     current_fence = str(object=current.group("fence"))
     existing_fence = str(object=existing.group("fence"))
@@ -142,7 +144,7 @@ class DjotRawFencedCodeBlockLexer:
             lexemes=lexemes,
         )
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield regions for Djot fenced code blocks."""
         index = 0
         while (
@@ -219,6 +221,6 @@ class CodeBlockParser:
             evaluator=evaluator,
         )
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield regions for Djot code blocks."""
         return self._parser(document=document)

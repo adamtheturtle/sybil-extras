@@ -100,7 +100,7 @@ def test_destination(*, tmp_path: Path, reference: str) -> None:
     argnames="reference",
     argvalues=("", "module", ":attribute", "module:", "module:bad-name"),
 )
-def test_invalid_reference(reference: str) -> None:
+def test_invalid_reference(*, reference: str) -> None:
     """Reject invalid references before importing a module."""
     with pytest.raises(expected_exception=ValueError, match="Configuration"):
         _ = load_configuration(reference=reference)

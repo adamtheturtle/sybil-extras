@@ -39,7 +39,7 @@ class CodeBlockParser:
             evaluator=evaluator,
         )
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield regions for code blocks, recording content placement."""
         for region in self._parser(document=document):
             attach_content_placement(region=region)

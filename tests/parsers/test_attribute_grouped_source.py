@@ -15,7 +15,7 @@ from sybil_extras.parsers.mdx.attribute_grouped_source import (
 from sybil_extras.parsers.mdx.codeblock import CodeBlockParser
 
 
-def test_attribute_group_single_group(tmp_path: Path) -> None:
+def test_attribute_group_single_group(*, tmp_path: Path) -> None:
     """
     The attribute group parser groups examples with the same group
     attribute.
@@ -56,7 +56,7 @@ def test_attribute_group_single_group(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == [expected]
 
 
-def test_attribute_group_multiple_groups(tmp_path: Path) -> None:
+def test_attribute_group_multiple_groups(*, tmp_path: Path) -> None:
     """Multiple groups are handled separately and in document order.
 
     Groups should not interleave to avoid region overlap issues.
@@ -108,7 +108,7 @@ def test_attribute_group_multiple_groups(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == [expected_setup, expected_example]
 
 
-def test_attribute_group_rejects_string_metadata(tmp_path: Path) -> None:
+def test_attribute_group_rejects_string_metadata(*, tmp_path: Path) -> None:
     """Grouping reports a parser that passes through raw attributes."""
     source_file = tmp_path / "example.mdx"
     source = textwrap.dedent(
@@ -121,9 +121,9 @@ def test_attribute_group_rejects_string_metadata(tmp_path: Path) -> None:
     _ = source_file.write_text(data=source, encoding="utf-8")
     mdx_parser = CodeBlockParser(language="python")
 
-    def parser_with_raw_attributes(document: Document) -> Iterable[Region]:
+    def parser_with_raw_attributes(document: Document, /) -> Iterable[Region]:
         """Return the attributes as raw MDX text."""
-        region = next(iter(mdx_parser(document=document)))
+        region = next(iter(mdx_parser(document)))
         region.lexemes["attributes"] = 'group="example"'
         return (region,)
 
@@ -146,7 +146,7 @@ def test_attribute_group_rejects_string_metadata(tmp_path: Path) -> None:
         _ = sybil.parse(path=source_file)
 
 
-def test_attribute_group_no_group_attribute(tmp_path: Path) -> None:
+def test_attribute_group_no_group_attribute(*, tmp_path: Path) -> None:
     """Code blocks without the group attribute are not grouped."""
     content = textwrap.dedent(
         text="""
@@ -185,7 +185,7 @@ def test_attribute_group_no_group_attribute(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == ["y = 2\n"]
 
 
-def test_attribute_group_custom_attribute_name(tmp_path: Path) -> None:
+def test_attribute_group_custom_attribute_name(*, tmp_path: Path) -> None:
     """Custom attribute names can be used for grouping."""
     content = textwrap.dedent(
         text="""
@@ -221,7 +221,7 @@ def test_attribute_group_custom_attribute_name(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == [expected]
 
 
-def test_attribute_group_with_other_attributes(tmp_path: Path) -> None:
+def test_attribute_group_with_other_attributes(*, tmp_path: Path) -> None:
     """Code blocks with multiple attributes still group correctly."""
     content = textwrap.dedent(
         text="""
@@ -257,7 +257,7 @@ def test_attribute_group_with_other_attributes(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == [expected]
 
 
-def test_attribute_group_pad_groups_false(tmp_path: Path) -> None:
+def test_attribute_group_pad_groups_false(*, tmp_path: Path) -> None:
     """
     When pad_groups is False, groups are separated by single
     newlines.
@@ -300,7 +300,7 @@ def test_attribute_group_pad_groups_false(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == [expected]
 
 
-def test_attribute_group_interleaved_groups(tmp_path: Path) -> None:
+def test_attribute_group_interleaved_groups(*, tmp_path: Path) -> None:
     """Groups can interleave."""
     content = textwrap.dedent(
         text="""
@@ -350,7 +350,7 @@ def test_attribute_group_interleaved_groups(tmp_path: Path) -> None:
     assert document.namespace["blocks"] == [expected_setup, expected_example]
 
 
-def test_attribute_group_ungrouped_evaluator(tmp_path: Path) -> None:
+def test_attribute_group_ungrouped_evaluator(*, tmp_path: Path) -> None:
     """Code blocks without the group attribute use the ungrouped_evaluator."""
     content = textwrap.dedent(
         text="""

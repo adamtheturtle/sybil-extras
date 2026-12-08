@@ -16,7 +16,7 @@ from sybil_extras.parsers.mdx.lexers import DirectiveInJSXCommentLexer
 class ThreadSafeSkipParser:
     """A thread-safe custom directive skip parser for MDX."""
 
-    def __init__(self, directive: str) -> None:
+    def __init__(self, *, directive: str) -> None:
         """
         Args:
             directive: The directive name to match inside HTML or JSX
@@ -32,7 +32,7 @@ class ThreadSafeSkipParser:
         self._abstract_skip_parser.skipper = self._skipper
         self._abstract_skip_parser.directive = directive
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Yield skip regions and register the thread-safe skipper."""
         regions = list(self._abstract_skip_parser(document=document))
         if bool(regions):

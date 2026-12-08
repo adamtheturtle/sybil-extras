@@ -56,7 +56,7 @@ class DirectiveInHTMLCommentLexer:
             flags=re.MULTILINE,
         )
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Parse the document and yield regions for directive comments."""
         md = MarkdownIt()
         # Disable the indented code block rule. Without this, content

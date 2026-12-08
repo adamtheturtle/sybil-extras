@@ -12,12 +12,14 @@ from sybil_extras.languages import (
 from tests._typing import FixtureParameter
 
 
-def _language_id(language: MarkupLanguage) -> str:
+def _language_id(language: MarkupLanguage, /) -> str:
     """Use the markup language name as its pytest parameter ID."""
     return language.name
 
 
-def _language_builder_id(pair: tuple[MarkupLanguage, DirectiveBuilder]) -> str:
+def _language_builder_id(
+    pair: tuple[MarkupLanguage, DirectiveBuilder], /
+) -> str:
     """Use the markup language and builder names as the parameter ID."""
     language, builder = pair
     assert isinstance(builder, FunctionType)

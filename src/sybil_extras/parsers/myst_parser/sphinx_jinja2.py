@@ -36,7 +36,7 @@ class SphinxJinja2Parser:
         """
         self._evaluator = evaluator
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Parse the document for sphinx-jinja2 blocks."""
         config = MdParserConfig()
         md = create_md_parser(config=config, renderer=RendererHTML)

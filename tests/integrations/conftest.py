@@ -16,7 +16,7 @@ def fixture_run_karva() -> Callable[
     """Run Karva in the example project, using this Python environment."""
 
     def run(
-        project: Path, arguments: list[str]
+        project: Path, arguments: list[str], /
     ) -> subprocess.CompletedProcess[str]:
         """Run a generated project's tests and capture its report."""
         return subprocess.run(  # noqa: S603

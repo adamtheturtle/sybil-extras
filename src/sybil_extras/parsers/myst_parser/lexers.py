@@ -54,7 +54,7 @@ class DirectiveInHTMLCommentLexer:
             flags=re.MULTILINE,
         )
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Parse the document and yield regions for directive
         comments.
         """
@@ -147,7 +147,7 @@ class DirectiveInPercentCommentLexer:
             rf":?\s*(?P<arguments>{arguments})\s*$",
         )
 
-    def __call__(self, document: Document) -> Iterable[Region]:
+    def __call__(self, document: Document, /) -> Iterable[Region]:
         """Parse the document and yield regions for directive
         comments.
         """
