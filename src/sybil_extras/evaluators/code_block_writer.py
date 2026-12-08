@@ -10,7 +10,7 @@ reStructuredText.
 import re
 import textwrap
 import threading
-from collections.abc import Generator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,20 +31,12 @@ CONTENT_SEPARATOR_LEXEME = "content_separator"
 
 
 @beartype
-@dataclass(frozen=False)
-class _CapturedValue:
-    """A namespace value isolated to one evaluator call."""
-
-    value: object | None
-
-
-@beartype
 class _WriterLocal(threading.local):
     """Per-thread stack of namespace captures."""
 
     def __init__(self) -> None:
         """Initialize an empty capture stack for the current thread."""
-        self.captures: dict[str, list[_CapturedValue]] = {}
+        self.captures: dict[str, list[object]] = {}
 
 
 @beartype
@@ -58,33 +50,31 @@ class _WriterNamespace(dict[str, object]):
         self._capture_lock = threading.Lock()
         self.write_lock = threading.RLock()
 
-    def _active_capture(self, *, key: str) -> _CapturedValue | None:
-        """Return this thread's innermost capture for ``key``."""
-        captures = self._local.captures.get(key)
-        if captures is None or len(captures) == 0:
-            return None
-        return captures[-1]
-
     @contextmanager
-    def capture(self, *, key: str) -> Generator[_CapturedValue]:
-        """Capture writes to ``key`` in the current thread."""
+    def capture(self, *, key: str) -> Generator[Callable[[], object]]:
+        """Capture writes to ``key`` and expose the current value."""
         with self._capture_lock:
-            captured = _CapturedValue(value=super().pop(key, None))
+            initial_value = super().pop(key, None)
         captures = self._local.captures.setdefault(key, [])
-        captures.append(captured)
+        slot = len(captures)
+        captures.append(initial_value)
+
+        def _captured_value() -> object:
+            return captures[slot]
+
         try:
-            yield captured
+            yield _captured_value
         finally:
             _ = captures.pop()
 
     @override
     def __setitem__(self, key: str, value: object) -> None:
         """Store captured writer content separately for each thread."""
-        capture = self._active_capture(key=key)
-        if capture is None:
+        captures = self._local.captures.get(key)
+        if captures:
+            captures[-1] = value
+        else:
             super().__setitem__(key, value)
-            return
-        capture.value = value
 
 
 _NAMESPACE_INSTALL_LOCK = threading.Lock()
@@ -470,7 +460,7 @@ class CodeBlockWriterEvaluator:
             try:
                 result = self._evaluator(example)
             finally:
-                modified_content = captured.value
+                modified_content = captured()
                 if modified_content is not None and not isinstance(
                     modified_content, str
                 ):
