@@ -60,6 +60,7 @@ class _WriterNamespace(dict[str, object]):
         captures.append(initial_value)
 
         def _captured_value() -> object:
+            """Read the value from this capture's stack slot."""
             return captures[slot]
 
         try:
@@ -71,7 +72,7 @@ class _WriterNamespace(dict[str, object]):
     def __setitem__(self, key: str, value: object) -> None:
         """Store captured writer content separately for each thread."""
         captures = self._local.captures.get(key)
-        if captures:
+        if captures is not None and len(captures) > 0:
             captures[-1] = value
         else:
             super().__setitem__(key, value)
