@@ -529,6 +529,30 @@ modules = [
     "sybil_extras.parsers.rest",
 ]
 
+[[tool.importlinter.contracts]]
+id = "components-without-registry"
+name = "Parsers and evaluators stay independent of registry and runner integration"
+type = "forbidden"
+source_modules = [
+    "sybil_extras.parsers",
+    "sybil_extras.evaluators",
+]
+forbidden_modules = [
+    "sybil_extras.languages",
+    "sybil_extras.integrations",
+]
+
+[[tool.importlinter.contracts]]
+id = "evaluators-without-parsers"
+name = "Evaluators stay independent of parsers"
+type = "forbidden"
+source_modules = [
+    "sybil_extras.evaluators",
+]
+forbidden_modules = [
+    "sybil_extras.parsers",
+]
+
 [tool.fixit]
 disable = [ "fixit.rules" ]
 enable = [
