@@ -2,7 +2,7 @@ Karva
 =====
 
 Install the optional integration with ``pip install sybil-extras[karva]``.
-The ``generate_karva_tests`` function converts a module-level Sybil configuration into Python modules that Karva can collect.
+The :func:`~sybil_extras.integrations.karva.generate_karva_tests` function converts a module-level Sybil configuration into Python modules that Karva can collect.
 Run generation from your project root and place the generated directory inside that project so its ``conftest.py`` fixtures apply.
 
 Export your existing Sybil instance as ``sybil`` from an importable module, such as ``conftest.py``.
@@ -48,3 +48,8 @@ Temporary module paths prevent useful reuse of Karva's test history across runs,
 Retries can also repeat namespace mutations.
 Use full document runs without retries during this pilot.
 A native ``Sybil.karva()`` integration is tracked in `Sybil issue 173 <https://github.com/simplistix/sybil/issues/173>`_.
+
+Python API
+----------
+
+.. autofunction:: sybil_extras.integrations.karva.generate_karva_tests

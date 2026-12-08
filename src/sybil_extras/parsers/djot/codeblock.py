@@ -198,7 +198,8 @@ class CodeBlockParser:
         language: str | None = None,
         evaluator: Evaluator | None = None,
     ) -> None:
-        """
+        """Initialize the code block parser.
+
         Args:
             language: The language to match (for example ``python``).
             evaluator: The evaluator used for the parsed code block.

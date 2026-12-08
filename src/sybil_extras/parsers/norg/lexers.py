@@ -17,15 +17,6 @@ class DirectiveInNorgCommentLexer:
     This lexer extracts the following lexemes:
     - ``directive`` as a str
     - ``arguments`` as a str
-
-    Args:
-        directive: A str containing a regular expression pattern to match
-            directive names.
-        arguments: A str containing a regular expression pattern to match
-            directive arguments.
-        mapping: If provided, this is used to rename lexemes from the keys in
-            the mapping to their values. Only mapped lexemes will be returned
-            in any Region objects.
     """
 
     def __init__(
@@ -35,7 +26,14 @@ class DirectiveInNorgCommentLexer:
         arguments: str = r".*?",
         mapping: dict[str, str] | None = None,
     ) -> None:
-        """Initialize the norg infirm tag lexer."""
+        """Initialize the norg infirm tag lexer.
+
+        Args:
+            directive: A regular expression matching directive names.
+            arguments: A regular expression matching directive arguments.
+            mapping: Rename lexemes using the given names and replacements.
+                Include only mapped lexemes in each region.
+        """
         # Pattern to match norg infirm tags with directives
         # Format: .directive: argument or .directive
         # The tag must be at the beginning of a line (with optional leading
