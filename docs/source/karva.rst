@@ -5,8 +5,8 @@ Install the optional integration with ``pip install sybil-extras[karva]``.
 The :func:`~sybil_extras.integrations.karva.generate_karva_tests` function converts a module-level Sybil configuration into Python modules that Karva can collect.
 Run generation from your project root and place the generated directory inside that project so its ``conftest.py`` fixtures apply.
 
-Export your existing Sybil instance as ``sybil`` from an importable module, such as ``conftest.py``.
-Keep ``pytest_collect_file = sybil.pytest()`` while validating the migration.
+Export your existing Sybil instance from an importable module, such as ``conftest.py``.
+Keep the existing ``pytest_collect_file`` hook while validating the migration.
 Use explicit source paths to avoid including virtual environments or generated files in documentation discovery.
 
 .. code-block:: python
@@ -20,8 +20,8 @@ Use explicit source paths to avoid including virtual environments or generated f
 
     with TemporaryDirectory(dir=".", prefix="karva_sybil_") as directory:
         _ = generate_karva_tests(
-            reference="conftest:sybil",
-            paths=[Path("README.rst")],
+            reference="conftest:markdown_readme",
+            paths=[Path("README.md")],
             destination=Path(directory),
         )
 

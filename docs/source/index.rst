@@ -117,7 +117,7 @@ This is useful for testing parsers that group multiple code blocks together.
     evaluator = BlockAccumulatorEvaluator(namespace_key=namespace_key)
     parser = CodeBlockParser(language="python", evaluator=evaluator)
     sybil = Sybil(parsers=[parser])
-    document = sybil.parse(path=Path("README.rst"))
+    document = sybil.parse(path=Path("docs/source/index.rst"))
 
     for example in document.examples():
         example.evaluate()
@@ -718,7 +718,7 @@ This is useful for building tools that need to work consistently across multiple
     )
 
     sybil = Sybil(parsers=[code_parser])
-    document = sybil.parse(path=Path("README.rst"))
+    document = sybil.parse(path=Path("docs/source/index.rst"))
 
     for example in document.examples():
         example.evaluate()
