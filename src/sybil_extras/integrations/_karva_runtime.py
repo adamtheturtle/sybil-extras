@@ -44,7 +44,7 @@ class DocumentTests:
 
     @contextmanager
     # Python 3.11 needs all three generator type arguments.
-    def lifecycle(self) -> Generator["DocumentTests", None, None]:  # pylint: disable=unnecessary-default-type-args
+    def lifecycle(self) -> Generator["DocumentTests"]:  # pylint: disable=unnecessary-default-type-args
         """Set up once and tear down even if an example fails."""
         if self.sybil.setup is not None:
             self.sybil.setup(self.document.namespace)

@@ -5,11 +5,11 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import override
 
 import pytest
 from sybil import Example, Sybil
 from sybil.parsers.rest.codeblock import CodeBlockParser, PythonCodeBlockParser
-from typing_extensions import override
 
 from sybil_extras.evaluators.block_accumulator import BlockAccumulatorEvaluator
 
