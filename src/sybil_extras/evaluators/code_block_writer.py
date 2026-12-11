@@ -14,11 +14,11 @@ from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import override
 
 from beartype import beartype
 from sybil import Document, Example, Lexeme
 from sybil.typing import Evaluator
-from typing_extensions import override
 
 from sybil_extras.evaluators._example_source import (
     example_source,

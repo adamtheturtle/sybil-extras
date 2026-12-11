@@ -20,15 +20,13 @@ license = "MIT"
 authors = [
     { name = "Adam Dangoor", email = "adamdangoor@gmail.com" },
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Web Environment",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
@@ -41,7 +39,6 @@ dependencies = [
     "markdown-it-py>=3.0.0",
     "myst-parser>=5.2.0",
     "sybil>=9.3.0",
-    "typing-extensions>=4.4.0",
 ]
 optional-dependencies.karva = [ "karva==0.0.1a14" ]
 urls.Documentation = "https://adamtheturtle.github.io/sybil-extras/"
@@ -56,7 +53,7 @@ dev = [
     "click==8.5.1",
     "deptry==0.25.1",
     "doc8==2.0.0",
-    "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
+    "doc8-inline-markup==2026.11.18.3",
     "furo==2025.12.19",
     "import-linter==2.17",
     "interrogate==1.7.0",
@@ -462,29 +459,10 @@ single_file = false
 ignore = [ ".gitkeep" ]
 type = [ { directory = "change", name = "Changes", showcontent = true } ]
 
-[tool.mypy_strict_kwargs]
-# ``builtins.eval`` has a version-gated typeshed signature: on
-# 3.13+ ``globals`` and ``locals`` are positional-or-keyword, but
-# at the project's minimum Python (3.11) they are positional-only
-# at runtime. Letting the plugin transform them on 3.13+ produces
-# code that fails on 3.11/3.12, and conflicts with ``ty`` which
-# pins the signature to the minimum-supported version. Opt the
-# call out so we can pass arguments positionally everywhere.
-ignore_names = [
-    "builtins.eval",
-]
-
 [tool.strict_kwargs]
 select = [ "ALL" ]
 # This fixture substitutes for Path.write_text and keeps its signature.
 ignore_definitions = [ "tests.evaluators.test_shell_evaluator._interrupted_write" ]
-ignore_names = [
-    # ``builtins.eval`` has a version-gated typeshed signature: on
-    # 3.13+ ``globals`` and ``locals`` are positional-or-keyword,
-    # but at the project's minimum Python (3.11) they are
-    # positional-only at runtime.
-    "builtins.eval",
-]
 
 [tool.pydocstringformatter]
 write = true

@@ -17,6 +17,7 @@ the result cached so concurrent evaluators all see the same decision.
 import threading
 import weakref
 from dataclasses import dataclass
+from typing import override
 from unittest import SkipTest
 
 from beartype import beartype
@@ -24,7 +25,6 @@ from sybil import Document, Example
 from sybil.evaluators.skip import If, Skipper
 from sybil.example import NotEvaluated
 from sybil.region import Region
-from typing_extensions import override
 
 from sybil_extras.evaluators._example_source import Parsed
 
@@ -257,7 +257,7 @@ class ThreadSafeSkipper(Skipper):
             namespace["if_"] = If(default_reason=condition)
         # Evaluating skip expressions is this feature's public contract; the
         # expression receives only the document's explicit namespace.
-        result: object = eval(text, namespace)  # noqa: S307  # pylint: disable=eval-used
+        result: object = eval(text, globals=namespace)  # noqa: S307  # pylint: disable=eval-used
         if bool(result):
             return _Decision(kind="raise", skip_reason=str(object=result))
         return _Decision(kind="fall_through", skip_reason="")
