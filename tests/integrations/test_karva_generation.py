@@ -15,7 +15,7 @@ from sybil_extras.integrations.karva import generate_karva_tests
 
 
 @pytest.fixture(name="reference")
-def fixture_reference(*, tmp_path: Path) -> Generator[str]:  # pylint: disable=unnecessary-default-type-args
+def fixture_reference(*, tmp_path: Path) -> Generator[str]:
     """Provide an importable configuration with disjoint Sybil
     instances.
     """
