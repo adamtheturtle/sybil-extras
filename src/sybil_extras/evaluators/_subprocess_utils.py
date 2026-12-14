@@ -90,6 +90,20 @@ def _stream_output(
 
 
 @beartype
+def _stop_command(
+    *, process: subprocess.Popen[bytes], limited: bool, job: int | None
+) -> None:
+    """Stop writers even if the direct child has already exited."""
+    if sys.platform != "win32":  # pragma: no branch
+        if limited:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+    elif job is not None:  # pragma: no cover
+        _windows_subprocess.terminate_job(job=job)
+    process.kill()
+
+
+@beartype
 def run_command(
     *,
     command: list[str | Path],
@@ -113,19 +127,19 @@ def run_command(
         BaseException: Other failures are propagated after cleanup.
     """
     with contextlib.ExitStack() as cleanup:
+        job = None
+        flags = 0
         slave = None
         master = None
         destination = subprocess.PIPE
-        if use_pty and sys.platform != "win32":  # pragma: no branch
-            master, destination = os.openpty()
-            slave = cleanup.enter_context(
-                cm=os.fdopen(fd=destination, mode="wb")
-            )
-            _ = cleanup.callback(os.close, fd=master)
-
-        job = None
-        flags = 0
-        if timeout is not None and sys.platform == "win32":  # pragma: no cover
+        if sys.platform != "win32":  # pragma: no branch
+            if use_pty:
+                master, destination = os.openpty()
+                slave = cleanup.enter_context(
+                    cm=os.fdopen(fd=destination, mode="wb")
+                )
+                _ = cleanup.callback(os.close, fd=master)
+        elif timeout is not None:  # pragma: no cover
             job = cleanup.enter_context(cm=_windows_subprocess.job_object())
             flags = _windows_subprocess.CREATE_SUSPENDED
 
@@ -159,13 +173,9 @@ def run_command(
             except BaseException:
                 # Stop writers before joining readers. Descendants may still
                 # hold output open after the direct child has exited.
-                if sys.platform == "win32":  # pragma: no cover
-                    if job is not None:
-                        _windows_subprocess.terminate_job(job=job)
-                elif timeout is not None:
-                    with contextlib.suppress(ProcessLookupError):
-                        os.killpg(process.pid, signal.SIGKILL)
-                process.kill()
+                _stop_command(
+                    process=process, limited=timeout is not None, job=job
+                )
                 raise
 
     return subprocess.CompletedProcess(args=command, returncode=return_code)
