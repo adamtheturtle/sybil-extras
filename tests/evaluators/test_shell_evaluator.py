@@ -3,7 +3,6 @@
 import os
 import platform
 import signal
-import stat
 import subprocess
 import sys
 import textwrap
@@ -760,18 +759,15 @@ def test_non_utf8_output(
     *,
     rst_file: Path,
     capsysbinary: pytest.CaptureFixture[bytes],
-    tmp_path: Path,
     use_pty_option: bool,
 ) -> None:
-    """Non-UTF-8 output is handled."""
-    sh_function = b"""
-    echo "\xc0\x80"
-    """
-    script = tmp_path / "my_script.sh"
-    _ = script.write_bytes(data=sh_function)
-    script.chmod(mode=stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)
+    """Non-UTF-8 bytes reach the expected streams without a newline."""
     evaluator = ShellCommandEvaluator(
-        args=["sh", str(object=script)],
+        args=[
+            sys.executable,
+            "-c",
+            r"import os; os.write(1, b'\xff'); os.write(2, b'\xfe')",
+        ],
         temp_file_path_maker=make_temp_file_path,
         pad_file=False,
         write_to_file=False,
@@ -783,11 +779,9 @@ def test_non_utf8_output(
     document = sybil.parse(path=rst_file)
     (example,) = document.examples()
     example.evaluate()
-    output = capsysbinary.readouterr().out
-    expected_output = b"\xc0\x80\n"
-    if use_pty_option:
-        expected_output = expected_output.replace(b"\n", b"\r\n")
-    assert output == expected_output
+    output = capsysbinary.readouterr()
+    assert output.out == (b"\xff\xfe" if use_pty_option else b"\xff")
+    assert output.err == (b"" if use_pty_option else b"\xfe")
 
 
 def test_deleted_temp_file_does_not_erase_code(*, tmp_path: Path) -> None:
