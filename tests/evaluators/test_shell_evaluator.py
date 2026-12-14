@@ -1045,6 +1045,30 @@ def test_newline_given(
     assert includes_lf
 
 
+@pytest.mark.skipif(
+    condition=sys.platform == "win32", reason="No pseudo-terminals on Windows."
+)
+def test_failed_launch_closes_terminal(*, rst_file: Path) -> None:
+    """A missing executable leaves both terminal descriptors available."""
+    evaluator = ShellCommandEvaluator(
+        args=[str(object=rst_file.with_name(name="missing"))],
+        temp_file_path_maker=make_temp_file_path,
+        pad_file=False,
+        write_to_file=False,
+        use_pty=True,
+    )
+    parser = CodeBlockParser(language="python", evaluator=evaluator)
+    (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
+    with rst_file.open() as first, rst_file.open() as second:
+        available = {first.fileno(), second.fileno()}
+
+    with pytest.raises(expected_exception=FileNotFoundError):
+        example.evaluate()
+
+    with rst_file.open() as first, rst_file.open() as second:
+        assert {first.fileno(), second.fileno()} == available
+
+
 def test_bad_command_error(*, rst_file: Path, use_pty_option: bool) -> None:
     """
     A ``subprocess.CalledProcessError`` is raised if the command is
