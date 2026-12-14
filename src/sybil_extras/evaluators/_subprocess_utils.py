@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import IO
 
 from beartype import beartype
+from unopt import unwrap
 
 
 @beartype
@@ -118,19 +119,18 @@ def run_command(
             stdin=subprocess.DEVNULL,
             env=env,
         ) as process:
-            # Both streams exist because we requested PIPE for each.
-            assert process.stdout is not None  # noqa: S101
-            assert process.stderr is not None  # noqa: S101
+            stdout_pipe = unwrap(obj=process.stdout)
+            stderr_pipe = unwrap(obj=process.stderr)
 
             with ThreadPoolExecutor(max_workers=2) as readers:
                 stdout_reader = readers.submit(
                     _process_stream,
-                    stream_fileno=process.stdout.fileno(),
+                    stream_fileno=stdout_pipe.fileno(),
                     output=sys.stdout.buffer,
                 )
                 stderr_reader = readers.submit(
                     _process_stream,
-                    stream_fileno=process.stderr.fileno(),
+                    stream_fileno=stderr_pipe.fileno(),
                     output=sys.stderr.buffer,
                 )
                 try:
