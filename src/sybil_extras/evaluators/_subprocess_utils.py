@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
-from typing import IO, TYPE_CHECKING
+from typing import IO
 
 from beartype import beartype
 
@@ -118,10 +118,9 @@ def run_command(
             stdin=subprocess.DEVNULL,
             env=env,
         ) as process:
-            # Both streams exist with PIPE, but the stubs mark them optional.
-            if TYPE_CHECKING:
-                if process.stdout is None or process.stderr is None:
-                    raise AssertionError
+            # Both streams exist because we requested PIPE for each.
+            assert process.stdout is not None  # noqa: S101
+            assert process.stderr is not None  # noqa: S101
 
             with ThreadPoolExecutor(max_workers=2) as readers:
                 stdout_reader = readers.submit(
