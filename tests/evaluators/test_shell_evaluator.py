@@ -221,6 +221,26 @@ def test_output_shown(
     assert outerr.err == expected_stderr
 
 
+def test_pipe_output_error(*, rst_file: Path) -> None:
+    """Report a failed write to captured stderr."""
+    evaluator = ShellCommandEvaluator(
+        args=[sys.executable, "-c", "import sys; print(1, file=sys.stderr)"],
+        temp_file_path_maker=make_temp_file_path,
+        pad_file=False,
+        write_to_file=False,
+        use_pty=False,
+    )
+    parser = CodeBlockParser(language="python", evaluator=evaluator)
+    (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
+    with (
+        rst_file.open() as read_only,
+        contextlib.redirect_stderr(new_target=read_only),
+        pytest.raises(expected_exception=io.UnsupportedOperation),
+    ):
+        example.evaluate()
+    assert list(rst_file.parent.iterdir()) == [rst_file]
+
+
 def test_command_reading_stdin_receives_eof(
     *,
     rst_file: Path,
