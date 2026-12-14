@@ -5,6 +5,7 @@ import io
 import os
 import platform
 import signal
+import socket
 import subprocess
 import sys
 import textwrap
@@ -132,7 +133,10 @@ def test_shell_evaluator_cannot_pad_doctest_payload(*, tmp_path: Path) -> None:
     assert tuple(tmp_path.iterdir()) == (source_file,)
 
 
-def test_error(*, rst_file: Path, use_pty_option: bool) -> None:
+@pytest.mark.parametrize(argnames="timeout", argvalues=(None, 5.0))
+def test_error(
+    *, rst_file: Path, use_pty_option: bool, timeout: float | None
+) -> None:
     """
     A ``subprocess.CalledProcessError`` is raised if the command
     fails.
@@ -144,6 +148,7 @@ def test_error(*, rst_file: Path, use_pty_option: bool) -> None:
         pad_file=False,
         write_to_file=False,
         use_pty=use_pty_option,
+        timeout=timeout,
     )
     parser = CodeBlockParser(language="python", evaluator=evaluator)
     sybil = Sybil(parsers=[parser])
@@ -221,7 +226,12 @@ def test_output_shown(
     assert outerr.err == expected_stderr
 
 
-def test_pipe_output_error(*, rst_file: Path) -> None:
+@pytest.mark.parametrize(argnames="timeout", argvalues=(None, 5.0))
+def test_pipe_output_error(
+    *,
+    rst_file: Path,
+    timeout: float | None,
+) -> None:
     """Report a failed write to captured stderr."""
     evaluator = ShellCommandEvaluator(
         args=[sys.executable, "-c", "import sys; print(1, file=sys.stderr)"],
@@ -229,6 +239,7 @@ def test_pipe_output_error(*, rst_file: Path) -> None:
         pad_file=False,
         write_to_file=False,
         use_pty=False,
+        timeout=timeout,
     )
     parser = CodeBlockParser(language="python", evaluator=evaluator)
     (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
@@ -800,11 +811,13 @@ def test_pad_and_write(*, rst_file: Path, use_pty_option: bool) -> None:
     assert rst_file_content == original_content
 
 
+@pytest.mark.parametrize(argnames="timeout", argvalues=(None, 5.0))
 def test_non_utf8_output(
     *,
     rst_file: Path,
     capsysbinary: pytest.CaptureFixture[bytes],
     use_pty_option: bool,
+    timeout: float | None,
 ) -> None:
     """Non-UTF-8 bytes reach the expected streams without a newline."""
     evaluator = ShellCommandEvaluator(
@@ -817,6 +830,7 @@ def test_non_utf8_output(
         pad_file=False,
         write_to_file=False,
         use_pty=use_pty_option,
+        timeout=timeout,
     )
     parser = CodeBlockParser(language="python", evaluator=evaluator)
     sybil = Sybil(parsers=[parser])
@@ -923,10 +937,12 @@ def test_interrupted_temp_file_write(*, rst_file: Path) -> None:
     assert list(rst_file.parent.iterdir()) == [rst_file]
 
 
+@pytest.mark.parametrize(argnames="timeout", argvalues=(None, 10.0))
 def test_no_file_left_behind_on_interruption(
     *,
     rst_file: Path,
     tmp_path: Path,
+    timeout: float | None,
 ) -> None:
     """No file is left behind if the process is interrupted."""
     sleep_python_script_content = textwrap.dedent(
@@ -969,6 +985,7 @@ def test_no_file_left_behind_on_interruption(
             pad_file=False,
             write_to_file=True,
             use_pty=False,
+            timeout={timeout!r},
         )
 
         parser = CodeBlockParser(language="python", evaluator=evaluator)
@@ -1577,3 +1594,102 @@ def test_windows_rejects_pseudo_terminal(*, rst_file: Path) -> None:
         match=r"^Pseudo-terminal not supported on Windows\.$",
     ):
         example.evaluate()
+
+
+@pytest.mark.parametrize(
+    argnames="scenario",
+    argvalues=("sleeping", "child", "orphaned", "closed_streams"),
+)
+def test_timeout_cleans_up(
+    *,
+    rst_file: Path,
+    use_pty_option: bool,
+    scenario: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A deadline covers both the process and inherited output streams."""
+    timeout = 2
+    original = rst_file.read_bytes()
+    script = rst_file.with_suffix(suffix=".py")
+    _ = script.write_text(
+        data=textwrap.dedent(
+            text="""\
+            import os
+            import socket
+            import subprocess
+            import sys
+            import time
+            from pathlib import Path
+
+            scenario, port, temp_file = sys.argv[1:]
+            Path(temp_file).write_text("changed", encoding="utf-8")
+            if scenario in ("child", "orphaned"):
+                subprocess.Popen([
+                    sys.executable, __file__, "worker", port, temp_file,
+                ])
+                if scenario == "orphaned":
+                    sys.exit(0)
+            else:
+                # Keep the connection open until this process is stopped.
+                connection = socket.create_connection(("127.0.0.1", int(port)))
+                print("started", flush=True)
+                if scenario == "closed_streams":
+                    os.close(1)
+                    os.close(2)
+            time.sleep(15)
+            """,
+        ),
+        encoding="utf-8",
+    )
+    with socket.create_server(address=("127.0.0.1", 0)) as listener:
+        listener.settimeout(timeout)
+        port: object = listener.getsockname()[1]
+        args = [sys.executable, str(object=script), scenario, str(object=port)]
+        evaluator = ShellCommandEvaluator(
+            args=args,
+            temp_file_path_maker=make_temp_file_path,
+            pad_file=False,
+            write_to_file=True,
+            use_pty=use_pty_option,
+            timeout=timeout,
+        )
+        parser = CodeBlockParser(language="python", evaluator=evaluator)
+        document = Sybil(parsers=[parser]).parse(path=rst_file)
+        (example,) = document.examples()
+
+        with pytest.raises(
+            expected_exception=subprocess.TimeoutExpired
+        ) as error:
+            example.evaluate()
+
+        # EOF proves the sleeping process stopped, even with closed streams.
+        with listener.accept()[0] as connection:
+            connection.settimeout(timeout)
+            # Windows can report a reset when the worker is killed.
+            with contextlib.suppress(ConnectionResetError):
+                assert connection.recv(1) == b""
+
+    command = failed_command(error=error.value)
+    assert is_object_list(command)
+    assert command[:-1] == args
+    assert error.value.timeout == timeout
+    assert capsys.readouterr().out.strip() == "started"
+    assert set(rst_file.parent.iterdir()) == {rst_file, script}
+    assert rst_file.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    argnames="timeout",
+    argvalues=(-1.0, float("inf"), float("nan")),
+)
+def test_invalid_timeout(*, timeout: float) -> None:
+    """Reject negative and non-finite deadlines."""
+    with pytest.raises(expected_exception=ValueError, match="Timeout must"):
+        _ = ShellCommandEvaluator(
+            args=[sys.executable],
+            temp_file_path_maker=make_temp_file_path,
+            pad_file=False,
+            write_to_file=False,
+            use_pty=False,
+            timeout=timeout,
+        )

@@ -4,18 +4,22 @@ These helpers are shared across evaluators within this package and are not
 part of the public API.
 """
 
+import contextlib
 import errno
 import os
+import signal
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent import futures
 from io import BytesIO
 from pathlib import Path
 from typing import IO
 
 from beartype import beartype
 from unopt import unwrap
+
+from sybil_extras.evaluators import _windows_subprocess
 
 
 @beartype
@@ -46,113 +50,129 @@ def _process_stream(
 
 
 @beartype
+def _stream_output(
+    *,
+    process: subprocess.Popen[bytes],
+    master: int | None,
+    workers: futures.ThreadPoolExecutor,
+    timeout: float | None,
+) -> int:
+    """Share one deadline between output draining and process exit."""
+    if master is not None:
+        streams = {master: sys.stdout.buffer}
+    else:
+        streams = {
+            unwrap(obj=process.stdout).fileno(): sys.stdout.buffer,
+            unwrap(obj=process.stderr).fileno(): sys.stderr.buffer,
+        }
+
+    # Both streams may close before the command exits, or outlive it.
+    tasks: list[futures.Future[int | None]] = [workers.submit(process.wait)]
+    for fd, output in streams.items():
+        tasks.append(
+            workers.submit(_process_stream, stream_fileno=fd, output=output)
+        )
+    done, pending = futures.wait(
+        fs=tasks, timeout=timeout, return_when=futures.FIRST_EXCEPTION
+    )
+    for future in done:
+        _ = future.result()
+    if bool(pending) and timeout is not None:
+        raise subprocess.TimeoutExpired(cmd=process.args, timeout=timeout)
+    return process.wait()
+
+
+@beartype
+def _stop_command(
+    *, process: subprocess.Popen[bytes], limited: bool, job: int | None
+) -> None:
+    """Stop writers even if the direct child has already exited."""
+    if sys.platform != "win32":  # pragma: no branch
+        if limited:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+    elif job is not None:  # pragma: no cover
+        _windows_subprocess.terminate_job(job=job)
+    process.kill()
+
+
+@beartype
 def run_command(
     *,
     command: list[str | Path],
     env: Mapping[str, str] | None,
     open_pty: Callable[[], tuple[int, int]] | None,
+    timeout: float | None,
 ) -> subprocess.CompletedProcess[bytes]:
-    """Run a command, optionally inside a pseudo-terminal to preserve
-    color.
+    """Stream a command's output, optionally through a pseudo-terminal.
 
     Args:
         command: The command and arguments to execute.
-        env: Optional environment variable mapping.  If ``None``, the
-            current process environment is inherited.
+        env: Environment variables, or None to inherit the environment.
         open_pty: Open a pseudo-terminal, or use pipes if None.
+        timeout: Seconds for execution and output, or None for no limit.
 
     Returns:
-        A ``CompletedProcess`` object.  ``stdout`` and ``stderr`` are
-        ``None`` because output is streamed directly to the parent
-        process's file descriptors.
+        The completed process with output already forwarded.
 
     Raises:
-        BaseException: Propagate output failures after stopping the command.
+        TimeoutExpired: If the command or its output exceeds the deadline.
+        BaseException: Other failures are propagated after cleanup.
     """
-    if open_pty is not None:
-        stdout_master_fd, slave_fd = open_pty()
+    with contextlib.ExitStack() as cleanup:
+        job = None
+        flags = 0
+        slave = None
+        master = None
+        destination = subprocess.PIPE
+        if open_pty is not None:
+            master, destination = open_pty()
+            _ = cleanup.callback(os.close, fd=master)
+            slave = cleanup.enter_context(
+                cm=os.fdopen(fd=destination, mode="wb")
+            )
+        elif (
+            sys.platform == "win32" and timeout is not None
+        ):  # pragma: no cover
+            job = cleanup.enter_context(cm=_windows_subprocess.job_object())
+            flags = _windows_subprocess.CREATE_SUSPENDED
 
-        # Close the parent's slave as soon as the child inherits it so
-        # the master can reach end of file when the child exits.
+        # The caller supplies and must trust the executable and arguments.
         with (
-            os.fdopen(fd=stdout_master_fd, mode="rb") as master,
-            os.fdopen(fd=slave_fd, mode="wb") as slave,
-            # The caller supplies and must trust the executable and arguments.
             subprocess.Popen(  # noqa: S603
                 args=command,
-                stdout=slave,
-                stderr=slave,
+                stdout=destination,
+                stderr=destination,
                 stdin=subprocess.DEVNULL,
                 env=env,
-                close_fds=True,
+                start_new_session=timeout is not None
+                and sys.platform != "win32",
+                creationflags=flags,
             ) as process,
+            futures.ThreadPoolExecutor(max_workers=3) as workers,
         ):
-            slave.close()
-
-            _process_stream(
-                stream_fileno=master.fileno(),
-                output=sys.stdout.buffer,
-            )
-
-    else:
-        # We use ``subprocess.PIPE`` + threads rather than passing
-        # ``stdout=sys.stdout.buffer`` directly to ``Popen``.
-        #
-        # ``Popen`` accepts a file-like object for ``stdout``/``stderr``
-        # only if it exposes a real OS file descriptor via ``fileno()``.
-        # When test frameworks such as pytest replace ``sys.stdout`` with
-        # a ``StringIO``-based capture object, ``sys.stdout.buffer.fileno()``
-        # raises ``io.UnsupportedOperation``.
-        #
-        # By routing data through ``subprocess.PIPE`` we always get genuine
-        # OS-level pipe file descriptors.  The background threads then read
-        # from those descriptors and write into ``sys.stdout.buffer`` /
-        # ``sys.stderr.buffer``, which may be the real terminal or a
-        # test-framework capture object — either way the write is safe.
-        # This preserves live streaming: output is forwarded chunk-by-chunk
-        # rather than being buffered until the process exits.
-        # The caller supplies the executable and arguments and must trust
-        # both, including any shell they explicitly choose. This function
-        # runs the command without adding a shell.
-        with subprocess.Popen(  # noqa: S603
-            args=command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            stdin=subprocess.DEVNULL,
-            env=env,
-        ) as process:
-            stdout_pipe = unwrap(obj=process.stdout)
-            stderr_pipe = unwrap(obj=process.stderr)
-
-            with ThreadPoolExecutor(max_workers=2) as readers:
-                stdout_reader = readers.submit(
-                    _process_stream,
-                    stream_fileno=stdout_pipe.fileno(),
-                    output=sys.stdout.buffer,
+            if slave is not None:
+                slave.close()
+            try:
+                if (
+                    sys.platform == "win32" and job is not None
+                ):  # pragma: no cover
+                    _windows_subprocess.start_in_job(job=job, pid=process.pid)
+                return_code = _stream_output(
+                    process=process,
+                    master=master,
+                    workers=workers,
+                    timeout=timeout,
                 )
-                stderr_reader = readers.submit(
-                    _process_stream,
-                    stream_fileno=stderr_pipe.fileno(),
-                    output=sys.stderr.buffer,
+            except BaseException:
+                # Stop writers before joining readers. Descendants may still
+                # hold output open after the direct child has exited.
+                _stop_command(
+                    process=process, limited=timeout is not None, job=job
                 )
-                try:
-                    for reader in as_completed(
-                        fs=[stdout_reader, stderr_reader]
-                    ):
-                        reader.result()
-                except BaseException:
-                    # Stop the writer before joining the other reader.
-                    process.kill()
-                    raise
+                raise
 
-    return_code = process.wait()
-
-    return subprocess.CompletedProcess(
-        args=command,
-        returncode=return_code,
-        stdout=None,
-        stderr=None,
-    )
+    return subprocess.CompletedProcess(args=command, returncode=return_code)
 
 
 @beartype
