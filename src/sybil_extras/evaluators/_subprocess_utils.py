@@ -4,7 +4,7 @@ These helpers are shared across evaluators within this package and are not
 part of the public API.
 """
 
-import contextlib
+import errno
 import os
 import subprocess
 import sys
@@ -25,10 +25,24 @@ def _process_stream(
     output: IO[bytes] | BytesIO,
 ) -> None:
     """Write from an input stream to an output stream."""
-    chunk_size = 1024
-    while bool(chunk := os.read(stream_fileno, chunk_size)):
-        _ = output.write(chunk)
-        output.flush()
+    while True:
+        chunk = None
+        try:
+            chunk = os.read(stream_fileno, 1024)
+            if chunk == b"":
+                return
+            _ = output.write(chunk)
+            output.flush()
+        except OSError as error:
+            # Linux reports terminal EOF as an I/O error. After a read,
+            # the error came from writing or flushing and must propagate.
+            if (
+                chunk is None
+                and error.errno == errno.EIO
+                and os.isatty(stream_fileno)
+            ):
+                return
+            raise
 
 
 @beartype
@@ -82,15 +96,10 @@ def run_command(
         ):
             slave.close()
 
-            # On some platforms, an ``OSError`` is raised when reading from
-            # a master file descriptor that has no corresponding slave file.
-            # I think that this may be described in
-            # https://bugs.python.org/issue5380#msg82827
-            with contextlib.suppress(OSError):
-                _process_stream(
-                    stream_fileno=master.fileno(),
-                    output=sys.stdout.buffer,
-                )
+            _process_stream(
+                stream_fileno=master.fileno(),
+                output=sys.stdout.buffer,
+            )
 
     else:
         # We use ``subprocess.PIPE`` + threads rather than passing

@@ -163,6 +163,29 @@ def test_error(*, rst_file: Path, use_pty_option: bool) -> None:
     assert command[:-1] == args
 
 
+@pytest.mark.skipif(
+    condition=sys.platform == "win32", reason="No pseudo-terminals on Windows."
+)
+def test_pty_output_error(*, rst_file: Path) -> None:
+    """Report a failed write to captured stdout."""
+    evaluator = ShellCommandEvaluator(
+        args=[sys.executable, "-c", "import sys; print(1, file=sys.stdout)"],
+        temp_file_path_maker=make_temp_file_path,
+        pad_file=False,
+        write_to_file=False,
+        use_pty=True,
+    )
+    parser = CodeBlockParser(language="python", evaluator=evaluator)
+    (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
+    with (
+        rst_file.open() as read_only,
+        contextlib.redirect_stdout(new_target=read_only),
+        pytest.raises(expected_exception=io.UnsupportedOperation),
+    ):
+        example.evaluate()
+    assert list(rst_file.parent.iterdir()) == [rst_file]
+
+
 def test_output_shown(
     *,
     rst_file: Path,
