@@ -8,7 +8,7 @@ import contextlib
 import os
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
@@ -35,7 +35,7 @@ def run_command(
     *,
     command: list[str | Path],
     env: Mapping[str, str] | None,
-    use_pty: bool,
+    open_pty: Callable[[], tuple[int, int]] | None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Run a command, optionally inside a pseudo-terminal to preserve
     color.
@@ -44,9 +44,7 @@ def run_command(
         command: The command and arguments to execute.
         env: Optional environment variable mapping.  If ``None``, the
             current process environment is inherited.
-        use_pty: When ``True`` the command is run inside a pseudo-terminal
-            so that tools that emit ANSI color codes do so correctly.
-            Not supported on Windows.
+        open_pty: Open a pseudo-terminal, or use pipes if None.
 
     Returns:
         A ``CompletedProcess`` object.  ``stdout`` and ``stderr`` are
@@ -57,13 +55,8 @@ def run_command(
         ValueError: If a requested child process output pipe is unavailable.
         BaseException: Propagate output failures after stopping the command.
     """
-    if use_pty:
-        stdout_master_fd: int = -1
-        slave_fd: int = -1
-        # ``os.openpty`` is unavailable on Windows. The platform check also
-        # lets static type checkers narrow to platforms where it exists.
-        if sys.platform != "win32":  # pragma: no branch
-            stdout_master_fd, slave_fd = os.openpty()
+    if open_pty is not None:
+        stdout_master_fd, slave_fd = open_pty()
 
         # Close the parent's slave as soon as the child inherits it so
         # the master can reach end of file when the child exits.
