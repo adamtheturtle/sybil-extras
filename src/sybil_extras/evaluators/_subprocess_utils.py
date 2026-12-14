@@ -18,23 +18,25 @@ from beartype import beartype
 
 
 @beartype
+def read_chunk(*, stream_fileno: int) -> bytes:
+    """Read a chunk, returning empty bytes at the end of the stream."""
+    try:
+        return os.read(stream_fileno, 1024)
+    except OSError as error:
+        # Linux reports end of file on a pseudo-terminal as an I/O error.
+        if error.errno == errno.EIO and os.isatty(stream_fileno):
+            return b""
+        raise
+
+
+@beartype
 def _process_stream(
     *,
     stream_fileno: int,
     output: IO[bytes] | BytesIO,
 ) -> None:
     """Write from an input stream to an output stream."""
-    chunk_size = 1024
-    while True:
-        try:
-            chunk = os.read(stream_fileno, chunk_size)
-        except OSError as error:  # pragma: no cover
-            # Linux reports end of file on a pseudo-terminal as an I/O error.
-            if error.errno == errno.EIO and os.isatty(stream_fileno):
-                return
-            raise
-        if chunk == b"":
-            return
+    while bool(chunk := read_chunk(stream_fileno=stream_fileno)):
         _ = output.write(chunk)
         output.flush()
 
