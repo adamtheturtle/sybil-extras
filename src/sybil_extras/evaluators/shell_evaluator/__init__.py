@@ -147,7 +147,7 @@ class _ShellCommandRunner:
             if sys.platform == "win32" or self._system_name() == "Windows":
                 msg = "Pseudo-terminal not supported on Windows."
                 raise ValueError(msg)
-            # Keep the platform guard on the attribute for Windows linters.
+            # Windows static checks need a guard on the attribute itself.
             open_pty = os.openpty if sys.platform != "win32" else None
 
         padding_line = 0
