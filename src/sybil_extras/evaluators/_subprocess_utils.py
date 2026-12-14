@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 from beartype import beartype
 
@@ -54,7 +54,6 @@ def run_command(
         process's file descriptors.
 
     Raises:
-        ValueError: If a requested child process output pipe is unavailable.
         BaseException: Propagate output failures after stopping the command.
     """
     if use_pty:
@@ -119,12 +118,10 @@ def run_command(
             stdin=subprocess.DEVNULL,
             env=env,
         ) as process:
-            # PIPE provides both streams, but type stubs mark them optional.
-            # Check both to narrow their types before starting the threads.
-            if (
-                process.stdout is None or process.stderr is None
-            ):  # pragma: no cover
-                raise ValueError
+            # Both streams exist with PIPE, but the stubs mark them optional.
+            if TYPE_CHECKING:
+                if process.stdout is None or process.stderr is None:
+                    raise AssertionError
 
             with ThreadPoolExecutor(max_workers=2) as readers:
                 stdout_reader = readers.submit(
