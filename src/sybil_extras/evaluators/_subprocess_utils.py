@@ -11,7 +11,7 @@ import signal
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
-from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
+from concurrent import futures
 from io import BytesIO
 from pathlib import Path
 from typing import IO
@@ -54,7 +54,7 @@ def _stream_output(
     *,
     process: subprocess.Popen[bytes],
     master: int | None,
-    workers: ThreadPoolExecutor,
+    workers: futures.ThreadPoolExecutor,
     timeout: float | None,
 ) -> int:
     """Share one deadline between output draining and process exit."""
@@ -66,25 +66,17 @@ def _stream_output(
             unwrap(obj=process.stderr).fileno(): sys.stderr.buffer,
         }
 
-    futures = [
-        workers.submit(
-            _process_stream,
-            stream_fileno=fd,
-            output=output,
+    # Both streams may close before the command exits, or outlive it.
+    tasks: list[futures.Future[int | None]] = [workers.submit(process.wait)]
+    for fd, output in streams.items():
+        tasks.append(
+            workers.submit(_process_stream, stream_fileno=fd, output=output)
         )
-        for fd, output in streams.items()
-    ]
-
-    def wait_for_exit() -> None:
-        """Wait alongside the readers even if both streams close early."""
-        _ = process.wait()
-
-    futures.append(workers.submit(wait_for_exit))
-    done, pending = wait(
-        fs=futures, timeout=timeout, return_when=FIRST_EXCEPTION
+    done, pending = futures.wait(
+        fs=tasks, timeout=timeout, return_when=futures.FIRST_EXCEPTION
     )
     for future in done:
-        future.result()
+        _ = future.result()
     if bool(pending) and timeout is not None:
         raise subprocess.TimeoutExpired(cmd=process.args, timeout=timeout)
     return process.wait()
@@ -157,7 +149,7 @@ def run_command(
                 and sys.platform != "win32",
                 creationflags=flags,
             ) as process,
-            ThreadPoolExecutor(max_workers=3) as workers,
+            futures.ThreadPoolExecutor(max_workers=3) as workers,
         ):
             if slave is not None:
                 slave.close()

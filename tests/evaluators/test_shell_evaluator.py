@@ -1465,7 +1465,7 @@ def test_custom_source_preparer(
 
     @beartype
     class UpperSourcePreparer:
-        """Return the example source in uppercase."""
+        """Return the example's source in uppercase."""
 
         def __call__(self, *, example: Example) -> str:
             """Return source in uppercase."""
@@ -1622,39 +1622,29 @@ def test_timeout_cleans_up(
             from pathlib import Path
 
             scenario, port, temp_file = sys.argv[1:]
-            if scenario != "worker":
-                Path(temp_file).write_text("changed", encoding="utf-8")
+            Path(temp_file).write_text("changed", encoding="utf-8")
             if scenario in ("child", "orphaned"):
                 subprocess.Popen([
                     sys.executable, __file__, "worker", port, temp_file,
                 ])
                 if scenario == "orphaned":
                     sys.exit(0)
-            elif scenario == "closed_streams":
-                print("started", flush=True)
-                os.close(1)
-                os.close(2)
             else:
                 # Keep the connection open until this process is stopped.
                 connection = socket.create_connection(("127.0.0.1", int(port)))
                 print("started", flush=True)
+                if scenario == "closed_streams":
+                    os.close(1)
+                    os.close(2)
             time.sleep(15)
             """,
         ),
         encoding="utf-8",
     )
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
+    with socket.create_server(address=("127.0.0.1", 0)) as listener:
+        listener.settimeout(timeout)
         port: object = listener.getsockname()[1]
-        assert isinstance(port, int)
-        listener.listen()
-        listener.settimeout(2.0)
-        args = [
-            sys.executable,
-            str(object=script),
-            scenario,
-            str(object=port),
-        ]
+        args = [sys.executable, str(object=script), scenario, str(object=port)]
         evaluator = ShellCommandEvaluator(
             args=args,
             temp_file_path_maker=make_temp_file_path,
@@ -1672,15 +1662,12 @@ def test_timeout_cleans_up(
         ) as error:
             example.evaluate()
 
-        if scenario != "closed_streams":
-            # A queued connection proves the sleeping process started. EOF
-            # proves it was terminated, even if its stdout is already closed.
-            connection = listener.accept()[0]
-            with connection:
-                connection.settimeout(2.0)
-                # Windows can report a reset when the worker is killed.
-                with contextlib.suppress(ConnectionResetError):
-                    assert connection.recv(1) == b""
+        # EOF proves the sleeping process stopped, even with closed streams.
+        with listener.accept()[0] as connection:
+            connection.settimeout(timeout)
+            # Windows can report a reset when the worker is killed.
+            with contextlib.suppress(ConnectionResetError):
+                assert connection.recv(1) == b""
 
     command = failed_command(error=error.value)
     assert is_object_list(command)

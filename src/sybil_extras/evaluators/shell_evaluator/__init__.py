@@ -284,7 +284,7 @@ class ShellCommandEvaluator:
                 evaluator.
             source_preparer: A callable that extracts source from an example
                 before it is written to the temporary file. By default the
-                parsed example content is used as-is.
+                example's parsed content is used as-is.
             result_transformer: A callable that transforms the result content
                 before it is written back to the document. By default the
                 content is used as-is.

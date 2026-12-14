@@ -7,7 +7,7 @@ if sys.platform == "win32":  # pragma: no cover  # pylint: disable=too-complex
     import ctypes
     import ctypes.wintypes
     from collections.abc import Generator
-    from contextlib import contextmanager
+    from contextlib import AbstractContextManager, contextmanager
 
     _kernel32 = ctypes.WinDLL(name="kernel32", use_last_error=True)
     _ntdll = ctypes.WinDLL(name="ntdll")
@@ -31,24 +31,26 @@ if sys.platform == "win32":  # pragma: no cover  # pylint: disable=too-complex
     CREATE_SUSPENDED = 0x00000004
 
     @contextmanager
-    def job_object() -> Generator[int]:
-        """Keep the job handle open even if the direct child exits."""
-        job: object = _kernel32.CreateJobObjectW(None, None)
-        if not isinstance(job, int):
+    def _managed_handle(*, handle: object) -> Generator[int]:
+        """Check and close a handle returned by the Windows API."""
+        if not isinstance(handle, int):
             raise ctypes.WinError(code=ctypes.get_last_error())
         try:
-            yield job
+            yield handle
         finally:
-            if not _kernel32.CloseHandle(job):
+            if not _kernel32.CloseHandle(handle):
                 raise ctypes.WinError(code=ctypes.get_last_error())
+
+    def job_object() -> AbstractContextManager[int]:
+        """Keep the job handle open even if the direct child exits."""
+        return _managed_handle(handle=_kernel32.CreateJobObjectW(None, None))
 
     def start_in_job(*, job: int, pid: int) -> None:
         """Assign a suspended command to the job before it can spawn."""
         # PROCESS_SET_QUOTA | PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME
-        handle: object = _kernel32.OpenProcess(0x0901, 0, pid)
-        if not isinstance(handle, int):
-            raise ctypes.WinError(code=ctypes.get_last_error())
-        try:
+        with _managed_handle(
+            handle=_kernel32.OpenProcess(0x0901, 0, pid)
+        ) as handle:
             if not _kernel32.AssignProcessToJobObject(job, handle):
                 raise ctypes.WinError(code=ctypes.get_last_error())
             # `Popen` closes the initial thread handle.
@@ -56,9 +58,6 @@ if sys.platform == "win32":  # pragma: no cover  # pylint: disable=too-complex
             if not isinstance(status, int) or status < 0:
                 msg = f"Could not resume command (NTSTATUS {status})."
                 raise OSError(msg)
-        finally:
-            if not _kernel32.CloseHandle(handle):
-                raise ctypes.WinError(code=ctypes.get_last_error())
 
     def terminate_job(*, job: int) -> None:
         """Terminate all job members, even after the leader exits."""
