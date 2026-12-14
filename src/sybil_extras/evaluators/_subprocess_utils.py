@@ -8,8 +8,8 @@ import contextlib
 import os
 import subprocess
 import sys
-import threading
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
 from typing import IO
@@ -55,6 +55,7 @@ def run_command(
 
     Raises:
         ValueError: If a requested child process output pipe is unavailable.
+        BaseException: Propagate output failures after stopping the command.
     """
     if use_pty:
         stdout_master_fd: int = -1
@@ -125,26 +126,26 @@ def run_command(
             ):  # pragma: no cover
                 raise ValueError
 
-            stdout_thread = threading.Thread(
-                target=_process_stream,
-                kwargs={
-                    "stream_fileno": process.stdout.fileno(),
-                    "output": sys.stdout.buffer,
-                },
-            )
-            stderr_thread = threading.Thread(
-                target=_process_stream,
-                kwargs={
-                    "stream_fileno": process.stderr.fileno(),
-                    "output": sys.stderr.buffer,
-                },
-            )
-
-            stdout_thread.start()
-            stderr_thread.start()
-
-            stdout_thread.join()
-            stderr_thread.join()
+            with ThreadPoolExecutor(max_workers=2) as readers:
+                stdout_reader = readers.submit(
+                    _process_stream,
+                    stream_fileno=process.stdout.fileno(),
+                    output=sys.stdout.buffer,
+                )
+                stderr_reader = readers.submit(
+                    _process_stream,
+                    stream_fileno=process.stderr.fileno(),
+                    output=sys.stderr.buffer,
+                )
+                try:
+                    for reader in as_completed(
+                        fs=[stdout_reader, stderr_reader]
+                    ):
+                        reader.result()
+                except BaseException:
+                    # Stop the writer before joining the other reader.
+                    process.kill()
+                    raise
 
     return_code = process.wait()
 
