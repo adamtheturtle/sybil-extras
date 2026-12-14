@@ -33,30 +33,32 @@ if sys.platform == "win32":  # pragma: no cover  # pylint: disable=too-complex
     @contextmanager
     def job_object() -> Generator[int]:
         """Keep the job handle open even if the direct child exits."""
-        job: int | None = _kernel32.CreateJobObjectW(None, None)
-        if job is None:
+        job: object = _kernel32.CreateJobObjectW(None, None)
+        if not isinstance(job, int):
             raise ctypes.WinError(code=ctypes.get_last_error())
         try:
             yield job
         finally:
-            _ = _kernel32.CloseHandle(job)
+            if not _kernel32.CloseHandle(job):
+                raise ctypes.WinError(code=ctypes.get_last_error())
 
     def start_in_job(*, job: int, pid: int) -> None:
         """Assign a suspended command to the job before it can spawn."""
         # PROCESS_SET_QUOTA | PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME
-        handle: int | None = _kernel32.OpenProcess(0x0901, 0, pid)
-        if handle is None:
+        handle: object = _kernel32.OpenProcess(0x0901, 0, pid)
+        if not isinstance(handle, int):
             raise ctypes.WinError(code=ctypes.get_last_error())
         try:
             if not _kernel32.AssignProcessToJobObject(job, handle):
                 raise ctypes.WinError(code=ctypes.get_last_error())
             # `Popen` closes the initial thread handle.
-            status: int = _ntdll.NtResumeProcess(handle)
-            if status < 0:
-                msg = f"Could not resume command (NTSTATUS {status:#x})."
+            status: object = _ntdll.NtResumeProcess(handle)
+            if not isinstance(status, int) or status < 0:
+                msg = f"Could not resume command (NTSTATUS {status})."
                 raise OSError(msg)
         finally:
-            _ = _kernel32.CloseHandle(handle)
+            if not _kernel32.CloseHandle(handle):
+                raise ctypes.WinError(code=ctypes.get_last_error())
 
     def terminate_job(*, job: int) -> None:
         """Terminate all job members, even after the leader exits."""
