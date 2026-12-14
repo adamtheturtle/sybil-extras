@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import IO
 
 from beartype import beartype
+from unopt import unwrap
 
 
 @beartype
@@ -52,7 +53,6 @@ def run_command(
         process's file descriptors.
 
     Raises:
-        ValueError: If a requested child process output pipe is unavailable.
         BaseException: Propagate output failures after stopping the command.
     """
     if open_pty is not None:
@@ -112,22 +112,18 @@ def run_command(
             stdin=subprocess.DEVNULL,
             env=env,
         ) as process:
-            # PIPE provides both streams, but type stubs mark them optional.
-            # Check both to narrow their types before starting the threads.
-            if (
-                process.stdout is None or process.stderr is None
-            ):  # pragma: no cover
-                raise ValueError
+            stdout_pipe = unwrap(obj=process.stdout)
+            stderr_pipe = unwrap(obj=process.stderr)
 
             with ThreadPoolExecutor(max_workers=2) as readers:
                 stdout_reader = readers.submit(
                     _process_stream,
-                    stream_fileno=process.stdout.fileno(),
+                    stream_fileno=stdout_pipe.fileno(),
                     output=sys.stdout.buffer,
                 )
                 stderr_reader = readers.submit(
                     _process_stream,
-                    stream_fileno=process.stderr.fileno(),
+                    stream_fileno=stderr_pipe.fileno(),
                     output=sys.stderr.buffer,
                 )
                 try:
