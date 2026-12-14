@@ -43,14 +43,14 @@ if sys.platform == "win32":  # pragma: no cover  # pylint: disable=too-complex
 
     def job_object() -> AbstractContextManager[int]:
         """Keep the job handle open even if the direct child exits."""
-        return _managed_handle(handle=_kernel32.CreateJobObjectW(None, None))
+        job: object = _kernel32.CreateJobObjectW(None, None)
+        return _managed_handle(handle=job)
 
     def start_in_job(*, job: int, pid: int) -> None:
         """Assign a suspended command to the job before it can spawn."""
         # PROCESS_SET_QUOTA | PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME
-        with _managed_handle(
-            handle=_kernel32.OpenProcess(0x0901, 0, pid)
-        ) as handle:
+        process: object = _kernel32.OpenProcess(0x0901, 0, pid)
+        with _managed_handle(handle=process) as handle:
             if not _kernel32.AssignProcessToJobObject(job, handle):
                 raise ctypes.WinError(code=ctypes.get_last_error())
             # `Popen` closes the initial thread handle.
