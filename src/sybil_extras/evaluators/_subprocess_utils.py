@@ -64,20 +64,22 @@ def run_command(
         if sys.platform != "win32":  # pragma: no branch
             stdout_master_fd, slave_fd = os.openpty()
 
-        stdout: int = slave_fd
-        stderr: int = slave_fd
-        # The caller supplies the executable and arguments and must trust
-        # both, including any shell they explicitly choose. This function
-        # runs the command without adding a shell.
-        with subprocess.Popen(  # noqa: S603
-            args=command,
-            stdout=stdout,
-            stderr=stderr,
-            stdin=subprocess.DEVNULL,
-            env=env,
-            close_fds=True,
-        ) as process:
-            os.close(fd=slave_fd)
+        # Close the parent's slave as soon as the child inherits it so
+        # the master can reach end of file when the child exits.
+        with (
+            os.fdopen(fd=stdout_master_fd, mode="rb") as master,
+            os.fdopen(fd=slave_fd, mode="wb") as slave,
+            # The caller supplies and must trust the executable and arguments.
+            subprocess.Popen(  # noqa: S603
+                args=command,
+                stdout=slave,
+                stderr=slave,
+                stdin=subprocess.DEVNULL,
+                env=env,
+                close_fds=True,
+            ) as process,
+        ):
+            slave.close()
 
             # On some platforms, an ``OSError`` is raised when reading from
             # a master file descriptor that has no corresponding slave file.
@@ -85,11 +87,9 @@ def run_command(
             # https://bugs.python.org/issue5380#msg82827
             with contextlib.suppress(OSError):
                 _process_stream(
-                    stream_fileno=stdout_master_fd,
+                    stream_fileno=master.fileno(),
                     output=sys.stdout.buffer,
                 )
-
-            os.close(fd=stdout_master_fd)
 
     else:
         # We use ``subprocess.PIPE`` + threads rather than passing
