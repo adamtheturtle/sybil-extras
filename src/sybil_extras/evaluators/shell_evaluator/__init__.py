@@ -2,8 +2,10 @@
 
 import contextlib
 import math
+import os
 import platform
 import subprocess
+import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, runtime_checkable
@@ -144,9 +146,13 @@ class _ShellCommandRunner:
 
     def __call__(self, example: Example, /) -> None:
         """Run the shell command on the example file."""
-        if self._use_pty and self._system_name() == "Windows":
-            msg = "Pseudo-terminal not supported on Windows."
-            raise ValueError(msg)
+        open_pty = None
+        if self._use_pty:
+            if sys.platform == "win32" or self._system_name() == "Windows":
+                msg = "Pseudo-terminal not supported on Windows."
+                raise ValueError(msg)
+            # Windows static checks need a guard on the attribute itself.
+            open_pty = os.openpty if sys.platform != "win32" else None
 
         padding_line = 0
         if self._pad_file:
@@ -178,8 +184,8 @@ class _ShellCommandRunner:
             result = run_command(
                 command=command,
                 env=self._env,
-                use_pty=self._use_pty,
                 timeout=self._timeout,
+                open_pty=open_pty,
             )
 
             if self._write_to_file or self._on_modify is not None:

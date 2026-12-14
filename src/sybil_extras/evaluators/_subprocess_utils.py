@@ -10,7 +10,7 @@ import os
 import signal
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from io import BytesIO
 from pathlib import Path
@@ -109,7 +109,7 @@ def run_command(
     *,
     command: list[str | Path],
     env: Mapping[str, str] | None,
-    use_pty: bool,
+    open_pty: Callable[[], tuple[int, int]] | None,
     timeout: float | None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Stream a command's output, optionally through a pseudo-terminal.
@@ -117,7 +117,7 @@ def run_command(
     Args:
         command: The command and arguments to execute.
         env: Environment variables, or None to inherit the environment.
-        use_pty: Merge both streams into a pseudo-terminal on POSIX.
+        open_pty: Open a pseudo-terminal, or use pipes if None.
         timeout: Seconds for execution and output, or None for no limit.
 
     Returns:
@@ -133,14 +133,15 @@ def run_command(
         slave = None
         master = None
         destination = subprocess.PIPE
-        if sys.platform != "win32":  # pragma: no branch
-            if use_pty:
-                master, destination = os.openpty()
-                slave = cleanup.enter_context(
-                    cm=os.fdopen(fd=destination, mode="wb")
-                )
-                _ = cleanup.callback(os.close, fd=master)
-        elif timeout is not None:  # pragma: no cover
+        if open_pty is not None:
+            master, destination = open_pty()
+            _ = cleanup.callback(os.close, fd=master)
+            slave = cleanup.enter_context(
+                cm=os.fdopen(fd=destination, mode="wb")
+            )
+        elif (
+            sys.platform == "win32" and timeout is not None
+        ):  # pragma: no cover
             job = cleanup.enter_context(cm=_windows_subprocess.job_object())
             flags = _windows_subprocess.CREATE_SUSPENDED
 
