@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import IO
 
 from beartype import beartype
+from unopt import unwrap
 
 from sybil_extras.evaluators import _windows_subprocess
 
@@ -26,21 +27,26 @@ def _process_stream(
     *,
     stream_fileno: int,
     output: IO[bytes] | BytesIO,
-    use_pty: bool,
 ) -> None:
-    """Forward raw bytes even when test capture has no file descriptor."""
+    """Write from an input stream to an output stream."""
     while True:
+        chunk = None
         try:
             chunk = os.read(stream_fileno, 1024)
-        except OSError as error:  # pragma: no cover
-            # Linux reports an I/O error when the last slave closes.
-            if use_pty and error.errno == errno.EIO:
+            if chunk == b"":
+                return
+            _ = output.write(chunk)
+            output.flush()
+        except OSError as error:
+            # Linux reports terminal EOF as an I/O error. After a read,
+            # the error came from writing or flushing and must propagate.
+            if (
+                chunk is None
+                and error.errno == errno.EIO
+                and os.isatty(stream_fileno)
+            ):
                 return
             raise
-        if chunk == b"":
-            return
-        _ = output.write(chunk)
-        output.flush()
 
 
 @beartype
@@ -55,13 +61,9 @@ def _stream_output(
     if master is not None:
         streams = {master: sys.stdout.buffer}
     else:
-        if (
-            process.stdout is None or process.stderr is None
-        ):  # pragma: no cover
-            raise ValueError
         streams = {
-            process.stdout.fileno(): sys.stdout.buffer,
-            process.stderr.fileno(): sys.stderr.buffer,
+            unwrap(obj=process.stdout).fileno(): sys.stdout.buffer,
+            unwrap(obj=process.stderr).fileno(): sys.stderr.buffer,
         }
 
     futures = [
@@ -69,7 +71,6 @@ def _stream_output(
             _process_stream,
             stream_fileno=fd,
             output=output,
-            use_pty=master is not None,
         )
         for fd, output in streams.items()
     ]

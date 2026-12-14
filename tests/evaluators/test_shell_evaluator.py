@@ -6,7 +6,6 @@ import os
 import platform
 import signal
 import socket
-import stat
 import subprocess
 import sys
 import textwrap
@@ -169,35 +168,88 @@ def test_error(
     assert command[:-1] == args
 
 
-@pytest.mark.parametrize(argnames="timeout", argvalues=(None, 5.0))
+@pytest.mark.skipif(
+    condition=sys.platform == "win32", reason="No pseudo-terminals on Windows."
+)
+def test_pty_output_error(*, rst_file: Path) -> None:
+    """Report a failed write to captured stdout."""
+    evaluator = ShellCommandEvaluator(
+        args=[sys.executable, "-c", "import sys; print(1, file=sys.stdout)"],
+        temp_file_path_maker=make_temp_file_path,
+        pad_file=False,
+        write_to_file=False,
+        use_pty=True,
+    )
+    parser = CodeBlockParser(language="python", evaluator=evaluator)
+    (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
+    with (
+        rst_file.open() as read_only,
+        contextlib.redirect_stdout(new_target=read_only),
+        pytest.raises(expected_exception=io.UnsupportedOperation),
+    ):
+        example.evaluate()
+    assert list(rst_file.parent.iterdir()) == [rst_file]
+
+
 def test_output_shown(
     *,
     rst_file: Path,
+    capsys: pytest.CaptureFixture[str],
     use_pty_option: bool,
-    capsysbinary: pytest.CaptureFixture[bytes],
-    timeout: float | None,
 ) -> None:
-    """Commands preserve binary output and stream routing."""
+    """Output is shown."""
     evaluator = ShellCommandEvaluator(
         args=[
-            sys.executable,
+            "sh",
             "-c",
-            r"import os; os.write(1, b'\xff'); os.write(2, b'\xfe')",
+            "echo 'Hello, Sybil!' && echo >&2 'Hello Stderr!'",
         ],
         temp_file_path_maker=make_temp_file_path,
         pad_file=False,
         write_to_file=False,
         use_pty=use_pty_option,
+    )
+    parser = CodeBlockParser(language="python", evaluator=evaluator)
+    sybil = Sybil(parsers=[parser])
+
+    document = sybil.parse(path=rst_file)
+    (example,) = document.examples()
+    example.evaluate()
+    outerr = capsys.readouterr()
+    expected_output = "Hello, Sybil!\n"
+    expected_stderr = "Hello Stderr!\n"
+    if use_pty_option:
+        expected_output = "Hello, Sybil!\r\nHello Stderr!\r\n"
+        expected_stderr = ""
+
+    assert outerr.out == expected_output
+    assert outerr.err == expected_stderr
+
+
+@pytest.mark.parametrize(argnames="timeout", argvalues=(None, 5.0))
+def test_pipe_output_error(
+    *,
+    rst_file: Path,
+    timeout: float | None,
+) -> None:
+    """Report a failed write to captured stderr."""
+    evaluator = ShellCommandEvaluator(
+        args=[sys.executable, "-c", "import sys; print(1, file=sys.stderr)"],
+        temp_file_path_maker=make_temp_file_path,
+        pad_file=False,
+        write_to_file=False,
+        use_pty=False,
         timeout=timeout,
     )
     parser = CodeBlockParser(language="python", evaluator=evaluator)
-    document = Sybil(parsers=[parser]).parse(path=rst_file)
-    (example,) = document.examples()
-    example.evaluate()
-
-    assert capsysbinary.readouterr() == (
-        (b"\xff\xfe", b"") if use_pty_option else (b"\xff", b"\xfe")
-    )
+    (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
+    with (
+        rst_file.open() as read_only,
+        contextlib.redirect_stderr(new_target=read_only),
+        pytest.raises(expected_exception=io.UnsupportedOperation),
+    ):
+        example.evaluate()
+    assert list(rst_file.parent.iterdir()) == [rst_file]
 
 
 def test_command_reading_stdin_receives_eof(
@@ -759,26 +811,26 @@ def test_pad_and_write(*, rst_file: Path, use_pty_option: bool) -> None:
     assert rst_file_content == original_content
 
 
+@pytest.mark.parametrize(argnames="timeout", argvalues=(None, 5.0))
 def test_non_utf8_output(
     *,
     rst_file: Path,
     capsysbinary: pytest.CaptureFixture[bytes],
-    tmp_path: Path,
     use_pty_option: bool,
+    timeout: float | None,
 ) -> None:
-    """Non-UTF-8 output is handled."""
-    sh_function = b"""
-    echo "\xc0\x80"
-    """
-    script = tmp_path / "my_script.sh"
-    _ = script.write_bytes(data=sh_function)
-    script.chmod(mode=stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)
+    """Non-UTF-8 bytes reach the expected streams without a newline."""
     evaluator = ShellCommandEvaluator(
-        args=["sh", str(object=script)],
+        args=[
+            sys.executable,
+            "-c",
+            r"import os; os.write(1, b'\xff'); os.write(2, b'\xfe')",
+        ],
         temp_file_path_maker=make_temp_file_path,
         pad_file=False,
         write_to_file=False,
         use_pty=use_pty_option,
+        timeout=timeout,
     )
     parser = CodeBlockParser(language="python", evaluator=evaluator)
     sybil = Sybil(parsers=[parser])
@@ -786,11 +838,9 @@ def test_non_utf8_output(
     document = sybil.parse(path=rst_file)
     (example,) = document.examples()
     example.evaluate()
-    output = capsysbinary.readouterr().out
-    expected_output = b"\xc0\x80\n"
-    if use_pty_option:
-        expected_output = expected_output.replace(b"\n", b"\r\n")
-    assert output == expected_output
+    output = capsysbinary.readouterr()
+    assert output.out == (b"\xff\xfe" if use_pty_option else b"\xff")
+    assert output.err == (b"" if use_pty_option else b"\xfe")
 
 
 def test_deleted_temp_file_does_not_erase_code(*, tmp_path: Path) -> None:
@@ -1055,6 +1105,30 @@ def test_newline_given(
     includes_lf = b"\n" in content_bytes
     assert includes_crlf == expect_crlf
     assert includes_lf
+
+
+@pytest.mark.skipif(
+    condition=sys.platform == "win32", reason="No pseudo-terminals on Windows."
+)
+def test_failed_launch_closes_terminal(*, rst_file: Path) -> None:
+    """A missing executable leaves both terminal descriptors available."""
+    evaluator = ShellCommandEvaluator(
+        args=[str(object=rst_file.with_name(name="missing"))],
+        temp_file_path_maker=make_temp_file_path,
+        pad_file=False,
+        write_to_file=False,
+        use_pty=True,
+    )
+    parser = CodeBlockParser(language="python", evaluator=evaluator)
+    (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
+    with rst_file.open() as first, rst_file.open() as second:
+        available = {first.fileno(), second.fileno()}
+
+    with pytest.raises(expected_exception=FileNotFoundError):
+        example.evaluate()
+
+    with rst_file.open() as first, rst_file.open() as second:
+        assert {first.fileno(), second.fileno()} == available
 
 
 def test_bad_command_error(*, rst_file: Path, use_pty_option: bool) -> None:
@@ -1632,24 +1706,3 @@ def test_invalid_timeout(*, timeout: float) -> None:
             use_pty=False,
             timeout=timeout,
         )
-
-
-def test_output_error(*, rst_file: Path) -> None:
-    """Propagate a capture failure and clean up the example file."""
-    evaluator = ShellCommandEvaluator(
-        args=[sys.executable, "-c", "print(1)"],
-        temp_file_path_maker=make_temp_file_path,
-        pad_file=False,
-        write_to_file=False,
-        use_pty=False,
-    )
-    parser = CodeBlockParser(language="python", evaluator=evaluator)
-    (example,) = Sybil(parsers=[parser]).parse(path=rst_file).examples()
-    output = io.TextIOWrapper(buffer=io.BytesIO())
-    output.close()
-    with (
-        contextlib.redirect_stdout(new_target=output),
-        pytest.raises(expected_exception=ValueError, match="closed"),
-    ):
-        example.evaluate()
-    assert list(rst_file.parent.iterdir()) == [rst_file]

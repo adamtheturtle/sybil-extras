@@ -14,6 +14,7 @@ from myst_parser.config.main import MdParserConfig
 from myst_parser.parsers.mdit import create_md_parser
 from sybil import Document, Example, Lexeme, Region
 from sybil.typing import Evaluator
+from unopt import unwrap
 
 from sybil_extras.parsers._line_offsets import line_offsets
 from sybil_extras.parsers.myst_parser._directive import parse_directive
@@ -107,8 +108,7 @@ class CodeBlockParser:
         # The built-in fence rule sets map. Upstream proposes a token class
         # with a required map:
         # https://github.com/executablebooks/markdown-it-py/pull/431
-        if token.map is None:  # pragma: no cover
-            raise ValueError(token)
+        start_line, end_line = unwrap(obj=token.map)
 
         # Extract just the language from the info string. The info string
         # can contain extra metadata (e.g., "python title=..."). MyST
@@ -129,7 +129,6 @@ class CodeBlockParser:
         if self._language is not None and block_language != self._language:
             return None
 
-        start_line, end_line = token.map
         region_start = offsets[start_line]
         if end_line < len(offsets):
             region_end = offsets[end_line] - 1
@@ -183,8 +182,7 @@ class CodeBlockParser:
         # The built-in HTML block rule sets map. Upstream proposes a token
         # class with a required map:
         # https://github.com/executablebooks/markdown-it-py/pull/431
-        if token.map is None:  # pragma: no cover
-            raise ValueError(token)
+        start_line, end_line = unwrap(obj=token.map)
         content = token.content
         match = _INVISIBLE_CODE_BLOCK_PATTERN.match(string=content)
         if match is None:
@@ -199,7 +197,6 @@ class CodeBlockParser:
         if end_match is None:
             return None
 
-        start_line, end_line = token.map
         region_start = offsets[start_line]
         if end_line < len(offsets):
             region_end = offsets[end_line]
