@@ -438,7 +438,17 @@ analysis.strict-generic-narrowing = true
 # Source functions already use @beartype.
 beartype_test_fixtures = true
 beartype_tests = true
-fail_on_skip = [ "tests/integrations" ]
+fail_on_skip = [
+    "README.rst",
+    "docs",
+    "tests/evaluators/test_block_accumulator.py",
+    "tests/evaluators/test_code_block_writer.py",
+    "tests/evaluators/test_multi.py",
+    "tests/evaluators/test_pycon_shell_evaluator.py",
+    "tests/integrations",
+    "tests/parsers",
+    "tests/test_languages.py",
+]
 log_cli = true
 xfail_strict = true
 
