@@ -60,7 +60,7 @@ dev = [
     "interrogate==1.7.0",
     "karva==0.0.1a14",
     "mypy==2.4.1",
-    "mypy-pytest-parametrize==2026.10.5.1",
+    "mypy-pytest-parametrize==2026.12.12",
     "mypy-strict-kwargs==2026.10.19",
     "no-defaults==2026.12.12",
     "no-tuple-returns==2026.12.7",
