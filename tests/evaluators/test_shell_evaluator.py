@@ -1118,7 +1118,7 @@ class ShellEvaluatorCases(ShellFileCases):
         *,
         rst_file: Path,
     ) -> None:
-        """Commands reading stdin receive EOF without hanging."""
+        """Reading standard input returns EOF without hanging."""
         evaluator = ShellCommandEvaluator(
             args=[sys.executable, "-c", "import sys; sys.stdin.read()"],
             temp_file_path_maker=make_temp_file_path,

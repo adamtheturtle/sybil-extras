@@ -15,17 +15,19 @@ from tests.evaluators.test_shell_evaluator import (
     make_temp_file_path,
 )
 
-pytestmark = pytest.mark.skipif(
+requires_pty = pytest.mark.skipif(
     condition=sys.platform == "win32", reason="No pseudo-terminals on Windows."
 )
 
 
+@requires_pty
 class TestPseudoTerminal(ShellEvaluatorCases):
     """Run the shared cases with a pseudo-terminal."""
 
     use_pty = True
 
 
+@requires_pty
 def test_pty_output_error(*, rst_file: Path) -> None:
     """Report a failed write to captured stdout."""
     evaluator = ShellCommandEvaluator(
@@ -46,6 +48,7 @@ def test_pty_output_error(*, rst_file: Path) -> None:
     assert list(rst_file.parent.iterdir()) == [rst_file]
 
 
+@requires_pty
 def test_failed_launch_closes_terminal(*, rst_file: Path) -> None:
     """A missing executable leaves both terminal descriptors available."""
     evaluator = ShellCommandEvaluator(
