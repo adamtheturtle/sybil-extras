@@ -582,7 +582,7 @@ def test_invalid_timeout(*, timeout: float) -> None:
 
 
 class ShellFileCases:
-    """Check temporary files, padding and writes for each shell transport."""
+    """Check files, padding and writes for both transports."""
 
     use_pty: ClassVar[bool]
 
@@ -624,8 +624,8 @@ class ShellFileCases:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         """
-        The given file path is random and absolute, in the same directory as
-        the source file, and is different for each evaluation.
+        Each evaluation gets a unique random absolute path in the
+        same directory as the source file.
         """
         evaluator = ShellCommandEvaluator(
             args=["echo"],
@@ -1118,7 +1118,7 @@ class ShellEvaluatorCases(ShellFileCases):
         *,
         rst_file: Path,
     ) -> None:
-        """Commands reading standard input receive EOF instead of hanging."""
+        """Commands reading stdin receive EOF without hanging."""
         evaluator = ShellCommandEvaluator(
             args=[sys.executable, "-c", "import sys; sys.stdin.read()"],
             temp_file_path_maker=make_temp_file_path,
@@ -1225,7 +1225,7 @@ class ShellEvaluatorCases(ShellFileCases):
         capsysbinary: pytest.CaptureFixture[bytes],
         timeout: float | None,
     ) -> None:
-        """Non-UTF-8 bytes reach the expected streams without a newline."""
+        """Non-UTF-8 bytes reach each stream without a newline."""
         evaluator = ShellCommandEvaluator(
             args=[
                 sys.executable,
