@@ -15,7 +15,7 @@ from tests.evaluators.test_shell_evaluator import (
     make_temp_file_path,
 )
 
-requires_pty = pytest.mark.skipif(
+requires_pty: pytest.MarkDecorator = pytest.mark.skipif(
     condition=sys.platform == "win32", reason="No pseudo-terminals on Windows."
 )
 
