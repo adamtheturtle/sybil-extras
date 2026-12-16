@@ -78,6 +78,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-beartype==0.3.0",
     "pytest-cov==7.1.0",
+    "pytest-fail-on-skip==2026.12.16",
     "ruff==0.17.7",
     # We add shellcheck-py not only for shell scripts and shell code blocks,
     # but also because having it installed means that ``actionlint-py`` will
@@ -437,6 +438,7 @@ analysis.strict-generic-narrowing = true
 # Source functions already use @beartype.
 beartype_test_fixtures = true
 beartype_tests = true
+fail_on_skip = [ "tests/integrations" ]
 log_cli = true
 xfail_strict = true
 
