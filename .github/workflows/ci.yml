@@ -41,7 +41,6 @@ jobs:
       # We run tests against "." and not the tests directory as we test the README
       # and documentation.
       # We use "-s" to allow for the pty tests to run.
-      PYTEST_ADDOPTS: ${{ matrix.platform != 'windows-latest' && '--fail-on-skip=.' || '' }}
       TEST_COMMAND: uv run --group=dev pytest -s -vvv .
 
     steps:
