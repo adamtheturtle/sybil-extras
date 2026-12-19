@@ -134,6 +134,8 @@ hooks = [
 
 [[repos]]
 repo = "local"
+# doccmd depends on sybil-extras. All doccmd hooks use uvx so the released
+# package stays separate from this checkout.
 hooks = [
   {
     id = "patch-linter",
@@ -429,6 +431,7 @@ hooks = [
     id = "format-dedent",
     priority = 159,
     name = "Format multiline strings with dedent",
+    # Install only the formatter so this hook can run without building the project.
     entry = "uv run --isolated --python 3.14 --only-group format-dedent format-dedent --add-dedent --write --keyword-argument --line-length 79",
     language = "python",
     additional_dependencies = ["uv==0.14.0"],
@@ -682,7 +685,8 @@ hooks = [
     priority = 510,
     name = "Import Linter",
     entry = "uv run --group=dev lint-imports --no-cache",
-    language = "system",
+    language = "python",
+    additional_dependencies = ["uv==0.14.0"],
     pass_filenames = false,
     always_run = true,
     stages = ["pre-push"],
@@ -725,6 +729,7 @@ hooks = [
     id = "fixit",
     priority = 510,
     name = "Check Python code with Fixit",
+    # Fixit requires Click <8.2. Its own lockfile keeps that cap out of dev.
     entry = "uv run --project .github/fixit --locked --isolated fixit lint src conftest.py docs tests",
     language = "python",
     pass_filenames = false,
