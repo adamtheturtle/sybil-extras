@@ -56,7 +56,7 @@ dev = [
     "doc8==2.0.0",
     "doc8-inline-markup==2026.11.18.3",
     "furo==2025.12.19",
-    "import-linter==2.17",
+    "import-linter==2.18",
     "interrogate==1.7.0",
     "karva==0.0.1a14",
     "mypy==2.5.0",
