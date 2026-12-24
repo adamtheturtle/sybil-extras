@@ -11,7 +11,6 @@ from myst_parser.config.main import MdParserConfig
 from myst_parser.parsers.mdit import create_md_parser
 from sybil import Document, Region
 from sybil.typing import Evaluator
-from unopt import unwrap
 
 from sybil_extras.parsers._line_offsets import line_offsets
 from sybil_extras.parsers.myst_parser._directive import parse_directive
@@ -59,10 +58,7 @@ class SphinxJinja2Parser:
             if arguments is None:
                 arguments = ""
 
-            # The built-in fence rule sets map. Upstream proposes a token
-            # class with a required map:
-            # https://github.com/executablebooks/markdown-it-py/pull/431
-            start_line, end_line = unwrap(obj=token.map)
+            start_line, end_line = token.require_map()
 
             region_start = offsets[start_line]
             if end_line < len(offsets):

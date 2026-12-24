@@ -70,10 +70,7 @@ class DirectiveInHTMLCommentLexer:
             if token.type != "html_block":
                 continue
 
-            # The built-in HTML block rule sets map. Upstream proposes a
-            # token class with a required map:
-            # https://github.com/executablebooks/markdown-it-py/pull/431
-            start_line, end_line = unwrap(obj=token.map)
+            start_line, end_line = token.require_map()
 
             region_start = offsets[start_line]
             if end_line < len(offsets):

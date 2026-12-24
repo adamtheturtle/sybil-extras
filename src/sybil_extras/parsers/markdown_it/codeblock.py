@@ -11,7 +11,6 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from sybil import Document, Example, Lexeme, Region
 from sybil.typing import Evaluator
-from unopt import unwrap
 
 from sybil_extras.parsers._line_offsets import line_offsets
 
@@ -89,8 +88,7 @@ class CodeBlockParser:
             if token.type != "fence":
                 continue
 
-            # MarkdownIt always provides map for fence tokens.
-            start_line, end_line = unwrap(obj=token.map)
+            start_line, end_line = token.require_map()
 
             # Extract just the language from the info string.
             # The info string can contain extra metadata
@@ -168,10 +166,7 @@ class CodeBlockParser:
         Returns ``None`` if the HTML comment is not an invisible code
         block, or if the language filter does not match.
         """
-        # The built-in HTML block rule provides a map, but plugins can emit
-        # tokens of the same type without one. See the proposed typed API:
-        # https://github.com/executablebooks/markdown-it-py/pull/431
-        start_line, end_line = unwrap(obj=token.map)
+        start_line, end_line = token.require_map()
         content = token.content
         match = _INVISIBLE_CODE_BLOCK_PATTERN.match(string=content)
         if match is None:

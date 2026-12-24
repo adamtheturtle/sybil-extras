@@ -14,7 +14,6 @@ from myst_parser.config.main import MdParserConfig
 from myst_parser.parsers.mdit import create_md_parser
 from sybil import Document, Example, Lexeme, Region
 from sybil.typing import Evaluator
-from unopt import unwrap
 
 from sybil_extras.parsers._line_offsets import line_offsets
 from sybil_extras.parsers.myst_parser._directive import parse_directive
@@ -105,10 +104,7 @@ class CodeBlockParser:
         offsets: list[int],
     ) -> Region | None:
         """Build a region for a fenced code block token."""
-        # The built-in fence rule sets map. Upstream proposes a token class
-        # with a required map:
-        # https://github.com/executablebooks/markdown-it-py/pull/431
-        start_line, end_line = unwrap(obj=token.map)
+        start_line, end_line = token.require_map()
 
         # Extract just the language from the info string. The info string
         # can contain extra metadata (e.g., "python title=..."). MyST
@@ -179,10 +175,7 @@ class CodeBlockParser:
         Returns ``None`` if the HTML comment is not an invisible code
         block, or if the language filter does not match.
         """
-        # The built-in HTML block rule sets map. Upstream proposes a token
-        # class with a required map:
-        # https://github.com/executablebooks/markdown-it-py/pull/431
-        start_line, end_line = unwrap(obj=token.map)
+        start_line, end_line = token.require_map()
         content = token.content
         match = _INVISIBLE_CODE_BLOCK_PATTERN.match(string=content)
         if match is None:
