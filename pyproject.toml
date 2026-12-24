@@ -36,7 +36,7 @@ dynamic = [
 ]
 dependencies = [
     "beartype>=0.23.0",
-    "markdown-it-py>=3.0.0",
+    "markdown-it-py>=4.4.0",
     "myst-parser>=5.2.0",
     "sybil>=9.3.0",
     "unopt>=0.3.0",

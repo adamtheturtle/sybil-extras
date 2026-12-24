@@ -9,7 +9,6 @@ from collections.abc import Iterable
 from beartype import beartype
 from markdown_it import MarkdownIt
 from sybil import Document, Lexeme, Region
-from unopt import unwrap
 
 from sybil_extras.parsers._line_offsets import line_offsets
 
@@ -74,8 +73,7 @@ class DirectiveInHTMLCommentLexer:
             if token.type != "html_block":
                 continue
 
-            # MarkdownIt always provides map for html_block tokens.
-            start_line, end_line = unwrap(obj=token.map)
+            start_line, end_line = token.require_map()
 
             # Calculate character positions
             region_start = offsets[start_line]
